@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useState } from 'react'
 import { useWriteContract } from 'wagmi'
 import { Gavel, Hourglass } from 'lucide-react'
@@ -41,15 +42,15 @@ export function DecisionSummary({ view, decision, reason }: { view: Pick<EscrowV
   return (
     <div className="space-y-2">
       <dl className="grid gap-2 text-sm sm:grid-cols-3">
-        <div className="inner p-3"><dt className="label">Buyer {tr('nhận', 'receives')}</dt><dd className="display text-xl font-bold tabular-nums">{usdcWithCommas(split.buyer)} <span className="text-xs font-medium text-[var(--subtle)]">USDC</span></dd></div>
-        <div className="inner p-3"><dt className="label">Seller {tr('nhận', 'receives')}</dt><dd className="display text-xl font-bold tabular-nums">{usdcWithCommas(split.seller)} <span className="text-xs font-medium text-[var(--subtle)]">USDC</span></dd></div>
+        <div className="inner p-3"><dt className="label">{roleLabel('buyer', tr)} {tr('nhận', 'receives')}</dt><dd className="display text-xl font-bold tabular-nums">{usdcWithCommas(split.buyer)} <span className="text-xs font-medium text-[var(--subtle)]">USDC</span></dd></div>
+        <div className="inner p-3"><dt className="label">{roleLabel('seller', tr)} {tr('nhận', 'receives')}</dt><dd className="display text-xl font-bold tabular-nums">{usdcWithCommas(split.seller)} <span className="text-xs font-medium text-[var(--subtle)]">USDC</span></dd></div>
         <div className="inner p-3"><dt className="label">{tr('Ví phạt nhận', 'Penalty wallet receives')}</dt><dd className="display text-xl font-bold tabular-nums">{usdcWithCommas(split.penalty)} <span className="text-xs font-medium text-[var(--subtle)]">USDC</span></dd></div>
       </dl>
       <p className="text-xs text-[var(--muted)]">
-        {flag('Buyer', decision.buyerAtFault, decision.buyerFraud)} · {flag('Seller', decision.sellerAtFault, decision.sellerFraud)}. {tr('Người phán quyết', 'Ruled by')} <span className="mono">{shortAddress(decision.by)}</span>.
+        {flag(roleLabel('buyer', tr), decision.buyerAtFault, decision.buyerFraud)} · {flag(roleLabel('seller', tr), decision.sellerAtFault, decision.sellerFraud)}. {tr('Người phán quyết', 'Ruled by')} <span className="mono">{shortAddress(decision.by)}</span>.
       </p>
       {(decision.buyerFraud || decision.sellerFraud) && (
-        <p className="rounded-xl bg-[#fff4d6] p-2 text-xs text-[var(--warn)]">
+        <p className="rounded-xl bg-[var(--warn-bg)] p-2 text-xs text-[var(--warn)]">
           {tr('Cờ gian lận chỉ được tính là đã xác nhận khi đây là phán quyết cuối cùng.', 'A fraud flag only counts as confirmed once this is the final ruling.')}
         </p>
       )}
@@ -74,7 +75,7 @@ export function RulingPanel({ view, state, onChanged }: Props) {
 
   if (state === CHAIN_STATE.Overdue || state === CHAIN_STATE.Disputed) {
     return (
-      <section className="card space-y-2 p-5">
+      <section className="card space-y-2">
         <h2 className="display flex items-center gap-2 text-lg font-semibold"><Hourglass className="size-4" /> {tr('Chờ Admin phán quyết', 'Waiting for the Arbiter')}</h2>
         <p className="text-sm text-[var(--ink-2)]">
           {tr(
@@ -90,12 +91,12 @@ export function RulingPanel({ view, state, onChanged }: Props) {
     const remaining = prelim.appealDeadline - now
     const open = remaining >= 0
     return (
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-4">
         <h2 className="display flex items-center gap-2 text-lg font-semibold"><Gavel className="size-4" /> {tr('Phán quyết sơ bộ', 'Preliminary ruling')}</h2>
         <DecisionSummary view={view} decision={prelim} reason={ruling?.notes[prelim.reasonHash]} />
         {open ? (
           <div className="space-y-3">
-            <p className="rounded-xl bg-[#fff4d6] p-3 text-sm text-[var(--warn)]">
+            <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">
               {tr(
                 `Còn ${formatDuration(remaining, lang)} để kháng cáo (đến ${formatDateTime(prelim.appealDeadline, lang)}). Chỉ được kháng cáo một lần. Người xét kháng cáo có thể giữ, giảm hoặc tăng mức phạt.`,
                 `${formatDuration(remaining, lang)} left to appeal (until ${formatDateTime(prelim.appealDeadline, lang)}). Only one appeal is allowed. The reviewer may keep, lower or raise the penalty.`,
@@ -117,7 +118,7 @@ export function RulingPanel({ view, state, onChanged }: Props) {
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-[var(--ink-2)]">{tr('Hết thời hạn kháng cáo. Ai cũng có thể chốt phán quyết; sau đó mỗi bên tự claim phần của mình.', 'The appeal window has ended. Anyone can finalize the ruling; each side then claims its own share.')}</p>
+            <p className="text-sm text-[var(--ink-2)]">{tr('Hết thời hạn kháng cáo. Ai cũng có thể chốt phán quyết; sau đó mỗi bên tự nhận tiền phần của mình.', 'The appeal window has ended. Anyone can finalize the ruling; each side then claims its own share.')}</p>
             <ChainAction
               label={tr('Chốt phán quyết', 'Finalize ruling')}
               send={() => writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName: 'finalizeRuling', args: [id], chainId: CHAIN_ID })}
@@ -132,7 +133,7 @@ export function RulingPanel({ view, state, onChanged }: Props) {
 
   if (state === CHAIN_STATE.Appealed && prelim) {
     return (
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-4">
         <h2 className="display flex items-center gap-2 text-lg font-semibold"><Hourglass className="size-4" /> {tr('Đang chờ xét kháng cáo', 'Appeal under review')}</h2>
         <p className="text-sm text-[var(--ink-2)]">
           {tr('Một Appeal Reviewer khác với Arbiter sẽ ra phán quyết cuối cùng. Không thể kháng cáo thêm.', 'An Appeal Reviewer, different from the Arbiter, will issue the final ruling. No further appeal is possible.')}
@@ -146,7 +147,7 @@ export function RulingPanel({ view, state, onChanged }: Props) {
 
   if (state === CHAIN_STATE.Finalized && ruling?.final) {
     return (
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-4">
         <h2 className="display flex items-center gap-2 text-lg font-semibold"><Gavel className="size-4" /> {ruling.final.byAppeal ? tr('Phán quyết cuối cùng (sau kháng cáo)', 'Final ruling (after appeal)') : tr('Phán quyết cuối cùng', 'Final ruling')}</h2>
         <DecisionSummary view={view} decision={ruling.final} reason={ruling.notes[ruling.final.reasonHash]} />
       </section>

@@ -9,15 +9,15 @@ export function AmountBreakdown({ priceUnits, emphasis = 'total' }: { priceUnits
   if (priceUnits <= 0n) {
     return (
       <div className="inner p-4 text-sm text-[var(--muted)]">
-        {tr('Nhập giá để xem số tiền Buyer và Seller cần ký quỹ.', 'Enter a price to see what Buyer and Seller must escrow.')}
+        {tr('Nhập giá để xem số tiền người mua và người bán cần ký quỹ.', 'Enter a price to see what Buyer and Seller must escrow.')}
       </div>
     )
   }
   const b = fundingBreakdown(priceUnits)
   const rows: Array<[string, bigint, string?]> = [
-    [tr('Giá hàng hóa (Buyer)', 'Goods price (Buyer)'), b.price],
-    [tr('Cọc Buyer (25%, làm tròn lên)', 'Buyer deposit (25%, rounded up)'), b.buyerDeposit],
-    [tr('Cọc Seller (25%, làm tròn lên)', 'Seller deposit (25%, rounded up)'), b.sellerDeposit],
+    [tr('Giá hàng hóa (Người mua)', 'Goods price (Buyer)'), b.price],
+    [tr('Cọc người mua (25%, làm tròn lên)', 'Buyer deposit (25%, rounded up)'), b.buyerDeposit],
+    [tr('Cọc người bán (25%, làm tròn lên)', 'Seller deposit (25%, rounded up)'), b.sellerDeposit],
   ]
   return (
     <div className="inner p-4">
@@ -32,14 +32,14 @@ export function AmountBreakdown({ priceUnits, emphasis = 'total' }: { priceUnits
       <div className="my-3 h-px bg-[var(--border)]" />
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <div className="label !mb-0.5">{tr('Buyer nạp', 'Buyer funds')}</div>
+          <div className="label !mb-0.5">{tr('Người mua nạp', 'Buyer funds')}</div>
           <div className="display flex items-center gap-1 text-lg font-bold tabular-nums">
             <TokenUSDC variant="branded" size={16} />
             {usdcWithCommas(b.buyerFunding)}
           </div>
         </div>
         <div>
-          <div className="label !mb-0.5">{tr('Seller nạp', 'Seller funds')}</div>
+          <div className="label !mb-0.5">{tr('Người bán nạp', 'Seller funds')}</div>
           <div className="display flex items-center gap-1 text-lg font-bold tabular-nums">
             <TokenUSDC variant="branded" size={16} />
             {usdcWithCommas(b.sellerFunding)}

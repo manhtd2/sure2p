@@ -11,7 +11,7 @@ import { StageChip } from '@/components/StageChip'
 import { useNow } from '@/hooks/useNow'
 import { useNotifications } from '@/components/NotificationBell'
 
-import { matchesStatus, type RoleFilter, type StatusFilter } from '@/lib/txFilters'
+import { matchesStatus, statusOf, type RoleFilter, type StatusFilter } from '@/lib/txFilters'
 
 function matchesRole(role: RoleFilter, item: ListItem): boolean {
   return role === 'all' || item.myRole === role
@@ -53,18 +53,18 @@ function nextStep(item: ListItem, tr: (vi: string, en: string) => string): { lab
     case 'active': {
       if (!item.sellerDeclaredAt) {
         return item.myRole === 'seller'
-          ? { label: tr('Bàn giao hàng cho Buyer', 'Deliver the goods to the Buyer'), mine: true }
-          : { label: tr('Chờ Seller bàn giao hàng', 'Waiting for the Seller to deliver'), mine: false }
+          ? { label: tr('Bàn giao hàng cho người mua', 'Deliver the goods to the Buyer'), mine: true }
+          : { label: tr('Chờ người bán bàn giao hàng', 'Waiting for the Seller to deliver'), mine: false }
       }
       if (!item.buyerAcknowledgedAt) {
         return item.myRole === 'buyer'
           ? { label: tr('Xác nhận đã nhận hàng', 'Confirm you received the goods'), mine: true }
-          : { label: tr('Chờ Buyer xác nhận đã nhận', 'Waiting for the Buyer to confirm receipt'), mine: false }
+          : { label: tr('Chờ người mua xác nhận đã nhận', 'Waiting for the Buyer to confirm receipt'), mine: false }
       }
       if (!item.buyerAcceptedAt) {
         return item.myRole === 'buyer'
           ? { label: tr('Chấp nhận hàng để giải ngân', 'Accept the goods to release payment'), mine: true }
-          : { label: tr('Chờ Buyer chấp nhận hàng', 'Waiting for the Buyer to accept'), mine: false }
+          : { label: tr('Chờ người mua chấp nhận hàng', 'Waiting for the Buyer to accept'), mine: false }
       }
       return null
     }
@@ -78,7 +78,7 @@ function nextStep(item: ListItem, tr: (vi: string, en: string) => string): { lab
     case 'completed':
     case 'settled':
     case 'ruled':
-      return { label: tr('Xem và claim tiền của bạn', 'View and claim your funds'), mine: true }
+      return { label: tr('Xem và nhận tiền tiền của bạn', 'View and claim your funds'), mine: true }
     case 'expired_unfunded':
       return { label: tr('Đã hết hạn — tạo giao dịch mới', 'Expired — create a new transaction'), mine: false }
     default:
@@ -111,8 +111,8 @@ export default function Transactions() {
 
   const roleOptions: Array<[RoleFilter, string]> = [
     ['all', tr('Tất cả vai trò', 'All roles')],
-    ['buyer', tr('Tôi là Buyer', 'I am Buyer')],
-    ['seller', tr('Tôi là Seller', 'I am Seller')],
+    ['buyer', tr('Tôi là người mua', 'I am Buyer')],
+    ['seller', tr('Tôi là người bán', 'I am Seller')],
   ]
   const statusOptions: Array<[StatusFilter, string]> = [
     ['all', tr('Tất cả giao dịch', 'All transactions')],
@@ -138,15 +138,31 @@ export default function Transactions() {
   const visible = items.filter((i) => matchesRole(role, i) && matchesStatus(status, i))
 
   return (
-    <div className="tx-calm space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display text-3xl font-bold">{tr('Giao dịch của tôi', 'My transactions')}</h1>
+          <p className="eyebrow">{tr('Không gian làm việc / Ký quỹ', 'Workspace / Escrow')}</p>
+          <h1 className="display text-3xl font-bold tracking-tight sm:text-4xl">{tr('Giao dịch của tôi', 'My transactions')}</h1>
           <p className="text-sm text-[var(--muted)]">{tr('Số liệu lấy từ chuỗi và bộ lập chỉ mục.', 'Amounts come from the chain and the indexer.')}</p>
         </div>
         <Link to="/transactions/new" className="btn btn-primary">
           <FilePlus2 className="size-4" /> {tr('Tạo giao dịch', 'Create transaction')}
         </Link>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3.5">
+        {(
+          [
+            [tr('Đang hoạt động', 'Active deals'), items.filter((i) => statusOf(i) === 'active').length],
+            [tr('Đang nạp', 'Funding'), items.filter((i) => statusOf(i) === 'funding').length],
+            [tr('Hoàn tất', 'Completed'), items.filter((i) => statusOf(i) === 'completed').length],
+          ] as Array<[string, number]>
+        ).map(([label, n]) => (
+          <div key={label} className="card">
+            <small className="text-[var(--muted)]">{label}</small>
+            <div className="metric">{n}</div>
+          </div>
+        ))}
       </div>
 
       <div className="space-y-2" aria-label={tr('Lọc giao dịch', 'Filter transactions')}>
@@ -215,12 +231,12 @@ export default function Transactions() {
           const overdue = remaining !== null && remaining <= 0
           return (
             <li key={ref}>
-              <Link to={`/transactions/${ref}`} className="card block p-4 transition-shadow hover:shadow-lg">
+              <Link to={`/transactions/${ref}`} className="card block transition-colors hover:border-[var(--ink)]">
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <StageChip item={item} />
-                      <span className="chip">{item.myRole === 'buyer' ? tr('Bạn là Buyer', 'You are Buyer') : tr('Bạn là Seller', 'You are Seller')}</span>
+                      <span className="chip">{item.myRole === 'buyer' ? tr('Bạn là người mua', 'You are Buyer') : tr('Bạn là người bán', 'You are Seller')}</span>
                     </div>
                     <div className="mt-2 truncate font-semibold">{title}</div>
                     <div className="mono mt-0.5 text-xs text-[var(--subtle)]">{item.kind === 'draft' ? tr('Bản nháp', 'Draft') : item.publicId}</div>

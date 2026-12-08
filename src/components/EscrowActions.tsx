@@ -54,9 +54,9 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
   })
   const effectivelyOverdue = state === CHAIN_STATE.Active && trigger !== 0
   const triggerText: Record<number, [string, string]> = {
-    1: ['Seller chưa khai báo bàn giao trước hạn bàn giao.', 'The Seller did not declare handover by the handover deadline.'],
-    2: ['Buyer chưa xác nhận đã nhận trong thời gian phản hồi.', 'The Buyer did not acknowledge receipt within the response window.'],
-    3: ['Buyer chưa chấp nhận trong thời gian kiểm tra.', 'The Buyer did not accept within the inspection window.'],
+    1: ['Người bán chưa khai báo bàn giao trước hạn bàn giao.', 'The Seller did not declare handover by the handover deadline.'],
+    2: ['Người mua chưa xác nhận đã nhận trong thời gian phản hồi.', 'The Buyer did not acknowledge receipt within the response window.'],
+    3: ['Người mua chưa chấp nhận trong thời gian kiểm tra.', 'The Buyer did not accept within the inspection window.'],
   }
 
   // ---- Funding ----
@@ -69,7 +69,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
     const haveBalance = balance.data
     const short = haveBalance !== undefined && haveBalance < need
     return (
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-4">
         <div className="flex items-start gap-2">
           <Clock3 className="mt-0.5 size-4 shrink-0 text-[var(--accent-hover)]" />
           <div>
@@ -86,7 +86,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
           <li>Seller: {chain.sellerFunded ? tr('đã nạp', 'funded') : tr('chưa nạp', 'not funded')} ({usdcWithCommas(chain.sellerDeposit)} USDC)</li>
         </ul>
         {(chain.buyerFunded || chain.sellerFunded) && !(chain.buyerFunded && chain.sellerFunded) && (
-          <p className="rounded-xl bg-[#fff4d6] p-3 text-xs text-[var(--warn)]">
+          <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-xs text-[var(--warn)]">
             {tr('Mới có một bên nạp: giá chưa được khóa an toàn cho đến khi bên còn lại nạp đủ. Nếu hết hạn, khoản đã nạp được hoàn lại.', 'Only one side has funded: the price is not safely locked until the other side funds too. If time runs out, funded amounts are refunded.')}
           </p>
         )}
@@ -125,7 +125,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
   // ---- Locked states ----
   if (state === CHAIN_STATE.Overdue || state === CHAIN_STATE.Disputed) {
     return (
-      <section className="card space-y-2 p-5">
+      <section className="card space-y-2">
         <h2 className="display flex items-center gap-2 text-lg font-semibold"><Lock className="size-4" /> {state === CHAIN_STATE.Disputed ? tr('Đang tranh chấp: tiền bị khóa', 'Disputed: funds locked') : tr('Quá hạn: tiền bị khóa', 'Overdue: funds locked')}</h2>
         <p className="text-sm text-[var(--ink-2)]">
           {tr('Không ai rút được tiền. Có hai lối thoát: thỏa thuận chung do cả hai bên cùng ký, hoặc phán quyết của Arbiter (có một lần kháng cáo trong 72 giờ). Hãy gửi bằng chứng để Arbiter có căn cứ.', 'Nobody can withdraw. There are two ways out: a mutual settlement both parties sign, or a ruling by the Arbiter (with one 72-hour appeal). Add evidence so the Arbiter has something to rule on.')}
@@ -140,19 +140,19 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
   const acked = chain.buyerReceiptAcknowledged
   const accepted = chain.buyerAccepted
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-4">
       <h2 className="display text-lg font-semibold">{tr('Bàn giao và xác nhận', 'Handover and confirmation')}</h2>
       {effectivelyOverdue && (
-        <div className="space-y-3 rounded-xl bg-[#fff4d6] p-4 text-sm text-[var(--warn)]">
+        <div className="space-y-3 rounded-xl bg-[var(--warn-bg)] p-4 text-sm text-[var(--warn)]">
           <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> <span>{tr(...(triggerText[trigger]))} {tr('Giao dịch hiện coi như quá hạn và không thể hoàn tất thông thường. Tiền không tự động được trả.', 'The deal is now effectively overdue and cannot complete normally. Nothing is paid automatically.')}</span></div>
           <ChainAction label={tr('Đánh dấu quá hạn (khóa tiền)', 'Flag overdue (lock funds)')} variant="ghost" send={call('flagOverdue')} onSubmitted={record('flagOverdue')} onDone={onChanged} />
         </div>
       )}
 
       <ol className="space-y-1.5 text-sm">
-        <li>{declared ? '✓' : '○'} {tr('Seller khai báo đã bàn giao ngoài sure2p', 'Seller declared handover outside sure2p')}</li>
-        <li>{acked ? '✓' : '○'} {tr('Buyer xác nhận đã nhận (bắt đầu thời gian kiểm tra)', 'Buyer acknowledged receipt (starts the inspection window)')}</li>
-        <li>{accepted ? '✓' : '○'} {tr('Buyer chấp nhận hàng đúng thỏa thuận', 'Buyer accepted conforming goods')}</li>
+        <li>{declared ? '✓' : '○'} {tr('Người bán khai báo đã bàn giao ngoài sure2p', 'Seller declared handover outside sure2p')}</li>
+        <li>{acked ? '✓' : '○'} {tr('Người mua xác nhận đã nhận (bắt đầu thời gian kiểm tra)', 'Buyer acknowledged receipt (starts the inspection window)')}</li>
+        <li>{accepted ? '✓' : '○'} {tr('Người mua chấp nhận hàng đúng thỏa thuận', 'Buyer accepted conforming goods')}</li>
       </ol>
 
       {isSeller && !declared && (
@@ -161,7 +161,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
           <input id="handover-note" className="field" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={tr('Ví dụ: đã gửi file qua email lúc 10:30', 'e.g. files emailed at 10:30')} />
           <ChainAction
             label={tr('Tôi đã bàn giao hàng', 'I have handed over the goods')}
-            hint={tr('Đây chỉ là lời khai của bạn, không phải bằng chứng Buyer đã nhận. Bạn chưa rút được gì.', 'This is only your declaration, not proof the Buyer received anything. You cannot withdraw yet.')}
+            hint={tr('Đây chỉ là lời khai của bạn, không phải bằng chứng người mua đã nhận. Bạn chưa rút được gì.', 'This is only your declaration, not proof the Buyer received anything. You cannot withdraw yet.')}
             disabled={note.trim().length < 3 || effectivelyOverdue}
             send={() => writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName: 'declareHandover', args: [id, keccak256(toBytes(`${note.trim()}|${randomSalt()}`))], chainId: CHAIN_ID })}
             onSubmitted={record('declareHandover')}
@@ -169,9 +169,9 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
           />
         </div>
       )}
-      {isSeller && declared && !accepted && <p className="text-sm text-[var(--muted)]">{tr('Đang chờ Buyer xác nhận. Seller chưa rút được tiền trước khi Buyer chấp nhận.', 'Waiting for the Buyer. The Seller cannot withdraw before the Buyer accepts.')}</p>}
+      {isSeller && declared && !accepted && <p className="text-sm text-[var(--muted)]">{tr('Đang chờ người mua xác nhận. Người bán chưa rút được tiền trước khi người mua chấp nhận.', 'Waiting for the Buyer. The Seller cannot withdraw before the Buyer accepts.')}</p>}
 
-      {isBuyer && !declared && <p className="text-sm text-[var(--muted)]">{tr('Đang chờ Seller khai báo đã bàn giao.', 'Waiting for the Seller to declare handover.')}</p>}
+      {isBuyer && !declared && <p className="text-sm text-[var(--muted)]">{tr('Đang chờ người bán khai báo đã bàn giao.', 'Waiting for the Seller to declare handover.')}</p>}
       {isBuyer && declared && !accepted && (
         <div className="space-y-3">
           {!acked && (
@@ -179,7 +179,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
           )}
           <ChainAction
             label={tr('Đã nhận và chấp nhận hàng', 'Received & Accepted')}
-            hint={tr('Chỉ bấm khi hàng đã nhận và đúng thỏa thuận. Seller sẽ được nhận 100% giá.', 'Only confirm if the goods arrived and match the agreement. The Seller becomes entitled to 100% of the price.')}
+            hint={tr('Chỉ bấm khi hàng đã nhận và đúng thỏa thuận. Người bán sẽ được nhận 100% giá.', 'Only confirm if the goods arrived and match the agreement. The Seller becomes entitled to 100% of the price.')}
             disabled={effectivelyOverdue}
             send={call('confirmBuyerAcceptance')}
             onSubmitted={record('confirmBuyerAcceptance')}
@@ -191,7 +191,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
       {declared && accepted && (
         <ChainAction
           label={tr('Hoàn tất giao dịch và ghi có tiền', 'Finalize and assign payouts')}
-          hint={tr('Ai cũng có thể bấm. Sau đó mỗi bên tự claim về ví của mình.', 'Anyone can trigger this. Each side then claims to their own wallet.')}
+          hint={tr('Ai cũng có thể bấm. Sau đó mỗi bên tự nhận tiền về ví của mình.', 'Anyone can trigger this. Each side then claims to their own wallet.')}
           send={call('finalizeMutualCompletion')}
           onSubmitted={record('finalizeMutualCompletion')}
           onDone={onChanged}

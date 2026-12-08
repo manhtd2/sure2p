@@ -24,14 +24,15 @@ const STAGE_LABEL: Record<string, [string, string]> = {
 }
 
 const TONE: Record<string, string> = {
-  active: '!bg-[#e3f4ea] !text-[var(--success)]',
-  completed: '!bg-[#e3f4ea] !text-[var(--success)]',
-  settled: '!bg-[#e3f4ea] !text-[var(--success)]',
-  ruled: '!bg-[#e3f4ea] !text-[var(--success)]',
-  preliminary_ruling: '!bg-[#fff4d6] !text-[var(--warn)]',
-  appealed: '!bg-[#fde8ec] !text-[var(--danger)]',
-  overdue: '!bg-[#fff4d6] !text-[var(--warn)]',
-  disputed: '!bg-[#fde8ec] !text-[var(--danger)]',
+  funding: '!bg-[var(--info-bg)] !text-[var(--info)]',
+  active: '!bg-[var(--success-bg)] !text-[var(--success)]',
+  completed: '!bg-[var(--success-bg)] !text-[var(--success)]',
+  settled: '!bg-[var(--success-bg)] !text-[var(--success)]',
+  ruled: '!bg-[var(--success-bg)] !text-[var(--success)]',
+  preliminary_ruling: '!bg-[var(--warn-bg)] !text-[var(--warn)]',
+  appealed: '!bg-[var(--danger-bg)] !text-[var(--danger)]',
+  overdue: '!bg-[var(--warn-bg)] !text-[var(--warn)]',
+  disputed: '!bg-[var(--danger-bg)] !text-[var(--danger)]',
 }
 
 export function StageChip({ item }: { item: ListItem }) {
@@ -45,4 +46,10 @@ export function StageLabel({ stage }: { stage: string }) {
   const { tr } = useLang()
   const labels = STAGE_LABEL[stage]
   return <span className={`chip ${TONE[stage] ?? ''}`}>{labels ? tr(labels[0], labels[1]) : stage}</span>
+}
+
+export function DraftLabel({ status }: { status: string }) {
+  const { tr } = useLang()
+  const labels = DRAFT_LABEL[status]
+  return <span className="chip">{labels ? tr(labels[0], labels[1]) : status}</span>
 }

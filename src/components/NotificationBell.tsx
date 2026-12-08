@@ -81,7 +81,7 @@ export function NotificationBell() {
             items.slice(0, 6).map((n) => {
               const d = describeNotification(n, tr, lang)
               return (
-                <button key={n.key} type="button" onClick={() => void openItem(n, d.to)} className={`flex w-full items-start gap-2 rounded-xl p-2 text-left hover:bg-white/70 ${n.read ? 'opacity-60' : ''}`}>
+                <button key={n.key} type="button" onClick={() => void openItem(n, d.to)} className={`flex w-full items-start gap-2 rounded-xl p-2 text-left hover:bg-[var(--surface)] ${n.read ? 'opacity-60' : ''}`}>
                   <span className={`mt-1.5 size-2 shrink-0 rounded-full ${tone[n.severity]}`} aria-hidden />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">{d.title}</span>

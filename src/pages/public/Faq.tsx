@@ -14,7 +14,7 @@ export default function Faq() {
         <section key={g.group} className="space-y-2">
           <h2 className="display text-lg font-bold">{lang === 'en' ? g.groupEn : g.group}</h2>
           {g.items.map((it) => (
-            <details key={it.q} className="card p-4">
+            <details key={it.q} className="card">
               <summary className="cursor-pointer font-semibold">{lang === 'en' ? it.qEn : it.q}</summary>
               <p className="mt-2 text-sm text-[var(--ink-2)]">{lang === 'en' ? it.aEn : it.a}</p>
               <Link to={it.to} className="mt-2 inline-block text-sm font-semibold text-[var(--accent-hover)] underline">{tr('Xem bài chính thức', 'Official article')}</Link>

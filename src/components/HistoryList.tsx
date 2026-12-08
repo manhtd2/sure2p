@@ -7,13 +7,13 @@ import type { HistoryEvent } from '@/lib/types'
 
 const LABEL: Record<string, [string, string]> = {
   EscrowCreated: ['Escrow được tạo', 'Escrow created'],
-  BuyerFunded: ['Buyer đã nạp tiền', 'Buyer funded'],
-  SellerFunded: ['Seller đã nạp cọc', 'Seller funded'],
+  BuyerFunded: ['Người mua đã nạp tiền', 'Buyer funded'],
+  SellerFunded: ['Người bán đã nạp cọc', 'Seller funded'],
   EscrowActivated: ['Đã kích hoạt (đủ tiền)', 'Activated (fully funded)'],
   EscrowExpired: ['Hết hạn chưa nạp đủ, đã hoàn tiền', 'Expired unfunded, refunds credited'],
-  HandoverDeclared: ['Seller khai báo đã bàn giao', 'Seller declared handover'],
-  ReceiptAcknowledged: ['Buyer xác nhận đã nhận', 'Buyer acknowledged receipt'],
-  BuyerAcceptanceConfirmed: ['Buyer chấp nhận hàng', 'Buyer accepted the goods'],
+  HandoverDeclared: ['Người bán khai báo đã bàn giao', 'Seller declared handover'],
+  ReceiptAcknowledged: ['Người mua xác nhận đã nhận', 'Buyer acknowledged receipt'],
+  BuyerAcceptanceConfirmed: ['Người mua chấp nhận hàng', 'Buyer accepted the goods'],
   OverdueFlagged: ['Đánh dấu quá hạn, tiền bị khóa', 'Flagged overdue, funds locked'],
   MutualCompletionFinalized: ['Hoàn tất, đã ghi có tiền', 'Completed, credits assigned'],
   DisputeOpened: ['Mở tranh chấp, tiền bị khóa', 'Dispute opened, funds locked'],
@@ -23,8 +23,8 @@ const LABEL: Record<string, [string, string]> = {
   FinalRulingIssued: ['Appeal Reviewer ra phán quyết cuối cùng', 'Appeal Reviewer issued the final ruling'],
   RulingFinalized: ['Phán quyết đã chốt, đã ghi có tiền', 'Ruling finalized, credits assigned'],
   EvidenceAnchored: ['Mã băm bằng chứng được ghi lên chuỗi', 'Evidence hash anchored onchain'],
-  CreditAssigned: ['Ghi có có thể claim', 'Credit assigned (claimable)'],
-  Claimed: ['Đã claim về ví', 'Claimed to wallet'],
+  CreditAssigned: ['Ghi có có thể nhận tiền', 'Credit assigned (claimable)'],
+  Claimed: ['Đã nhận tiền về ví', 'Claimed to wallet'],
 }
 
 export function HistoryList({ events }: { events: HistoryEvent[] }) {
@@ -39,11 +39,11 @@ export function HistoryList({ events }: { events: HistoryEvent[] }) {
           e.name === 'CreditAssigned' || e.name === 'Claimed'
             ? `${shortAddress(e.args.account)}: ${usdc(amount)} USDC`
             : e.name === 'MutualSettlementExecuted'
-              ? `${tr('Hoàn giá cho Buyer', 'Buyer price refund')}: ${usdc(e.args.buyerPriceRefund)} USDC`
+              ? `${tr('Hoàn giá cho người mua', 'người mua price refund')}: ${usdc(e.args.buyerPriceRefund)} USDC`
               : e.name === 'OverdueFlagged'
                 ? tr(`Điều kiện ${e.args.trigger}`, `Trigger ${e.args.trigger}`)
                 : e.name === 'PreliminaryRulingIssued' || e.name === 'FinalRulingIssued'
-                  ? `${tr('Hoàn giá cho Buyer', 'Buyer price refund')}: ${usdc(e.args.buyerPriceRefund)} USDC · ${tr('cọc hoàn Buyer / Seller', 'deposit refund Buyer / Seller')}: ${usdc(e.args.buyerDepositRefund)} / ${usdc(e.args.sellerDepositRefund)} USDC`
+                  ? `${tr('Hoàn giá cho người mua', 'người mua price refund')}: ${usdc(e.args.buyerPriceRefund)} USDC · ${tr('cọc hoàn người mua / người bán', 'deposit refund người mua / người bán')}: ${usdc(e.args.buyerDepositRefund)} / ${usdc(e.args.sellerDepositRefund)} USDC`
                   : null
         return (
           <li key={`${e.txHash}-${e.logIndex}`} className="flex items-start justify-between gap-3 text-sm">

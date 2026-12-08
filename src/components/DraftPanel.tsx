@@ -1,3 +1,5 @@
+import { NETWORK } from '@/lib/network'
+import { roleLabel } from '@/lib/roles'
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,11 +17,17 @@ import { useEnsureWallet } from '@/hooks/useWalletAuth'
 import { refForFile, uploadAttachment } from '@/lib/attachments'
 import { FILE_ACCEPT } from '@/shared/files'
 import { useNow } from '@/hooks/useNow'
-import { AmountBreakdown } from './AmountBreakdown'
 import { DeleteDraftButton } from './DeleteDraftButton'
 import { InvitePanel } from './InvitePanel'
 import { RiskDisclosure } from './RiskDisclosure'
 import { AgreementDiff, TermsSummary } from './TermsSummary'
+import { DealHeader } from './room/DealHeader'
+import { MoneyCard } from './room/MoneyCard'
+import { TurnBanner } from './room/TurnBanner'
+import { DraftLabel } from './StageChip'
+import { draftTurn } from '@/lib/turn'
+import { fundingBreakdown } from '@/shared/protocol'
+
 import { TermsForm } from './TermsForm'
 import { TxButton } from './TxButton'
 import { Loader } from './Loader'
@@ -46,7 +54,7 @@ export function DraftPanel({ draftId }: { draftId: string }) {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  if (error) return <p className="card p-6 text-sm text-[var(--danger)]">{errorText(error, tr)}</p>
+  if (error) return <p className="card text-sm text-[var(--danger)]">{errorText(error, tr)}</p>
   if (!draft) return <Loader />
   if (draft.publicId) return <Navigate to={`/transactions/${draft.publicId}`} replace />
 
@@ -137,32 +145,41 @@ export function DraftPanel({ draftId }: { draftId: string }) {
   }
 
   const step = !draft.claimed ? 1 : !bothSigned ? 2 : 3
-  const stepLabels = [tr('Mời', 'Invite'), tr('Đàm phán và ký', 'Negotiate and sign'), tr('Tạo escrow', 'Create escrow')]
+  const stepLabels = [tr('Mời', 'Invite'), tr('Đàm phán và ký', 'Negotiate and sign'), tr('Tạo ký quỹ', 'Create escrow')]
+  const breakdown = fundingBreakdown(priceUnits)
+  const otherSigned = mine === 'buyer' ? latest.sellerSigned : latest.buyerSigned
+  const turn = draftTurn({
+    tr,
+    myRole: mine,
+    isCreator: draft.isCreator,
+    claimed: draft.claimed,
+    iSigned,
+    otherSigned,
+    bothSigned,
+    submitted,
+    version: latest.version,
+    filesMissing: draft.missingAttachments.length > 0,
+  })
 
   return (
     <div className="space-y-5">
-      <div>
-        <div className="mb-2 flex flex-wrap gap-2">
-          <span className="chip">{tr('Bản nháp ngoài chuỗi', 'Offchain draft')}</span>
-          <span className="chip">{mine === 'buyer' ? tr('Bạn là Buyer', 'You are Buyer') : tr('Bạn là Seller', 'You are Seller')}</span>
-          <span className="chip">v{latest.version}</span>
-        </div>
-        <h1 className="display text-3xl font-bold">{terms.title}</h1>
-        <p className="mono mt-1 text-xs text-[var(--subtle)]">{draft.id}</p>
-      </div>
+      <DealHeader
+        title={terms.title}
+        reference={draft.id}
+        status={<DraftLabel status={draft.status} />}
+        role={<span className="chip">{mine === 'buyer' ? tr('Bạn là người mua', 'You are the buyer') : tr('Bạn là người bán', 'You are the seller')}</span>}
+      />
 
-      <ol className="flex flex-wrap gap-2 text-xs font-semibold">
-        {stepLabels.map((label, i) => (
-          <li key={label} className={`chip ${step === i + 1 ? '!bg-[var(--accent)] !text-white' : step > i + 1 ? '!bg-[#e3f4ea] !text-[var(--success)]' : ''}`}>
-            {step > i + 1 ? <CheckCircle2 className="size-3.5" /> : <span>{i + 1}</span>} {label}
-          </li>
-        ))}
-      </ol>
-
-      <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
-        <div className="space-y-5">
-          <section className="card space-y-4 p-5">
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="card space-y-4" aria-label={tr('Điều khoản hiện tại', 'Current terms')}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="display text-lg font-semibold">{tr('Điều khoản hiện tại', 'Current terms')}</h2>
+            <span className="chip">{bothSigned
+                ? tr(`Hai bên đã ký v${latest.version}`, `Both signed v${latest.version}`)
+                : latest.buyerSigned || latest.sellerSigned
+                  ? tr(`Mới ${latest.buyerSigned ? roleLabel('buyer', tr, true) : roleLabel('seller', tr, true)} ký v${latest.version}`, `Only the ${latest.buyerSigned ? 'buyer' : 'seller'} signed v${latest.version}`)
+                  : tr(`v${latest.version} chưa có chữ ký`, `v${latest.version} has no signatures yet`)}</span>
+          </div>
             <TermsSummary
               terms={terms}
               attachmentHref={(sha) => `/api/drafts/${draftId}?attachment=${sha}`}
@@ -170,14 +187,14 @@ export function DraftPanel({ draftId }: { draftId: string }) {
               missingAttachments={draft.missingAttachments}
             />
             {draft.missingAttachments.length > 0 && (
-              <div className="rounded-xl bg-[#fff4d6] p-3 text-sm text-[var(--warn)]" role="alert">
+              <div className="rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]" role="alert">
                 {mine === 'buyer' ? (
                   <label className="flex cursor-pointer flex-wrap items-center gap-2">
                     <span>{tr('Một file mô tả chưa được tải lên. Chọn lại đúng file đó để tải lên:', 'A description file was not uploaded. Choose the same file again to upload it:')}</span>
                     <input type="file" accept={FILE_ACCEPT} disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void reupload(f) }} />
                   </label>
                 ) : (
-                  tr('Buyer chưa tải lên đủ file mô tả. Bạn chưa thể ký cho đến khi đủ.', 'The Buyer has not uploaded every description file yet. You cannot sign until they do.')
+                  tr('Người mua chưa tải lên đủ file mô tả. Bạn chưa thể ký cho đến khi đủ.', 'The Buyer has not uploaded every description file yet. You cannot sign until they do.')
                 )}
               </div>
             )}
@@ -188,19 +205,38 @@ export function DraftPanel({ draftId }: { draftId: string }) {
                 <p className="mt-2 text-xs text-[var(--muted)]">{tr('Mọi thay đổi vô hiệu hóa chữ ký trước đó. Hai bên phải ký lại phiên bản mới.', 'Any change invalidates earlier signatures. Both parties must sign the new version.')}</p>
               </details>
             )}
-          </section>
+                  </section>
+        <MoneyCard
+          price={breakdown.price}
+          buyerDeposit={breakdown.buyerDeposit}
+          sellerDeposit={breakdown.sellerDeposit}
+          locked={0n}
+          lockedNote={tr('Chưa có ký quỹ trên chuỗi, nên chưa có tiền nào bị khóa. Tạo bản nháp và ký không khóa tiền.', 'There is no onchain escrow yet, so nothing is locked. Drafting and signing lock no money.')}
+        />
+      </div>
 
+      <TurnBanner turn={turn} />
+
+      <ol className="flex flex-wrap gap-2 text-xs font-semibold">
+        {stepLabels.map((label, i) => (
+          <li key={label} className={`chip ${step === i + 1 ? '!bg-[var(--accent)] !text-white' : step > i + 1 ? '!bg-[var(--success-bg)] !text-[var(--success)]' : ''}`}>
+            {step > i + 1 ? <CheckCircle2 className="size-3.5" /> : <span>{i + 1}</span>} {label}
+          </li>
+        ))}
+      </ol>
+
+      <div className="space-y-5">
           {draft.isCreator && !draft.claimed && <InvitePanel draft={draft} />}
 
           {draft.claimed && (
-            <section className="card space-y-4 p-5">
+            <section className="card space-y-4">
               <h2 className="display text-lg font-semibold">{tr('Ký thỏa thuận', 'Sign the agreement')}</h2>
               <ul className="space-y-2 text-sm">
                 {([['buyer', latest.buyerSigned, draft.buyerWallet], ['seller', latest.sellerSigned, draft.sellerWallet]] as const).map(([role, signed, wallet]) => (
                   <li key={role} className="flex items-center justify-between gap-3">
                     <span className="flex items-center gap-2">
                       {signed ? <CheckCircle2 className="size-4 text-[var(--success)]" /> : <CircleDashed className="size-4 text-[var(--subtle)]" />}
-                      {role === 'buyer' ? 'Buyer' : 'Seller'} <span className="mono text-xs text-[var(--subtle)]">{shortAddress(wallet)}</span>
+                      {roleLabel(role, tr)} <span className="mono text-xs text-[var(--subtle)]">{shortAddress(wallet)}</span>
                     </span>
                     <span className="text-xs text-[var(--muted)]">{signed ? tr('Đã ký', 'Signed') : tr('Chưa ký', 'Not signed')}</span>
                   </li>
@@ -214,7 +250,7 @@ export function DraftPanel({ draftId }: { draftId: string }) {
                     <p className="text-sm text-[var(--danger)]">{tr(`Hãy kết nối ví ${shortAddress(mine === 'buyer' ? draft.buyerWallet : draft.sellerWallet)} đã gắn với giao dịch này.`, `Connect the wallet ${shortAddress(mine === 'buyer' ? draft.buyerWallet : draft.sellerWallet)} bound to this deal.`)}</p>
                   )}
                   <button type="button" className="btn btn-primary w-full" disabled={!ack || busy || walletMismatch || draft.missingAttachments.length > 0} onClick={() => void sign()}>
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : <PenLine className="size-4" />} {tr('Ký phiên bản này', 'Sign this version')}
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : <PenLine className="size-4" />} {tr(`Ký thỏa thuận (v${latest.version})`, `Sign the agreement (v${latest.version})`)}
                   </button>
                 </>
               )}
@@ -238,13 +274,13 @@ export function DraftPanel({ draftId }: { draftId: string }) {
 
               {bothSigned && (
                 <div className="space-y-3">
-                  <div className="rounded-xl bg-[#e3f4ea] p-3 text-sm text-[var(--success)]">
+                  <div className="rounded-xl bg-[var(--success-bg)] p-3 text-sm text-[var(--success)]">
                     {tr('Cả hai đã ký. Bất kỳ bên nào cũng có thể tạo escrow trên chuỗi; chưa có khoản tiền nào bị khóa cho đến khi nạp.', 'Both signed. Either party can create the escrow onchain; nothing is locked until funding.')}
                   </div>
                   {submitted && tx.state.phase === 'idle' ? (
                     <p className="flex items-center gap-2 text-sm text-[var(--muted)]"><Loader2 className="size-4 animate-spin" /> {tr('Đã gửi giao dịch tạo escrow, đang chờ lập chỉ mục (Awaiting indexing)...', 'Escrow creation submitted. Awaiting indexing...')}</p>
                   ) : (
-                    <TxButton label={tr('Tạo escrow trên Arc Testnet', 'Create escrow on Arc Testnet')} state={tx.state} onClick={createEscrow} disabled={expired || deadlineTooClose} hint={tr('Bạn trả gas bằng USDC. Hạn nạp tiền 24 giờ bắt đầu khi giao dịch này được xác nhận.', 'You pay gas in USDC. The 24-hour funding window starts when this transaction confirms.')} />
+                    <TxButton label={tr(`Tạo ký quỹ trên ${NETWORK.name}`, `Create the escrow on ${NETWORK.name}`)} state={tx.state} onClick={createEscrow} disabled={expired || deadlineTooClose} hint={tr('Bạn trả gas bằng USDC. Hạn nạp tiền 24 giờ bắt đầu khi giao dịch này được xác nhận.', 'You pay gas in USDC. The 24-hour funding window starts when this transaction confirms.')} />
                   )}
                   {tx.state.phase === 'confirmed' && (
                     <p className="flex items-center gap-2 text-sm text-[var(--muted)]"><Loader2 className="size-4 animate-spin" /> {tr('Đã xác nhận. Đang chờ lập chỉ mục để cấp mã giao dịch (Awaiting indexing)...', 'Confirmed. Awaiting indexing to assign the public ID...')}</p>
@@ -255,7 +291,7 @@ export function DraftPanel({ draftId }: { draftId: string }) {
           )}
 
           {draft.claimed && !bothSigned && (
-            <section className="card space-y-3 p-5">
+            <section className="card space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="display text-lg font-semibold">{tr('Đề xuất lại (counteroffer)', 'Counteroffer')}</h2>
                 <button type="button" className="btn btn-ghost !min-h-9 text-xs" onClick={() => setEditing((v) => !v)}>
@@ -270,7 +306,7 @@ export function DraftPanel({ draftId }: { draftId: string }) {
             </section>
           )}
           {!draft.claimed && draft.isCreator && (
-            <section className="card space-y-3 p-5">
+            <section className="card space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="display text-lg font-semibold">{tr('Chỉnh bản nháp', 'Edit draft')}</h2>
                 <button type="button" className="btn btn-ghost !min-h-9 text-xs" onClick={() => setEditing((v) => !v)}>
@@ -282,21 +318,30 @@ export function DraftPanel({ draftId }: { draftId: string }) {
             </section>
           )}
           {actionError && <p className="text-sm text-[var(--danger)]" role="alert">{actionError}</p>}
-        </div>
 
-        <aside className="space-y-4">
-          <div className="card p-5">
-            <div className="label">{tr('Số tiền ký quỹ', 'Escrow amounts')}</div>
-            <AmountBreakdown priceUnits={priceUnits} />
-            <p className="mt-3 text-xs text-[var(--muted)]">
-              {tr('Mỗi bên cần đủ số dư USDC (cộng một ít gas) để nạp sau khi escrow được tạo.', 'Each side needs enough USDC (plus a little for gas) to fund once the escrow is created.')}
-            </p>
-          </div>
-          <div className="card space-y-2 p-5 text-xs text-[var(--muted)]">
+        <section className="card space-y-3">
+          <h2 className="display text-lg font-semibold">{tr('Lịch sử phiên bản', 'Version history')}</h2>
+          <ol className="space-y-2 text-sm">
+            {[...versions].reverse().map((ver) => (
+              <li key={ver.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong>v{ver.version}</strong> <span className="text-[var(--muted)]">· {formatDateTime(ver.createdAt, lang)} · {ver.proposedByMe ? tr('bạn đề xuất', 'proposed by you') : tr('đối tác đề xuất', 'proposed by the other side')}</span>
+                </span>
+                <span className="chip">
+                  {ver.status === 'executed' ? tr('Đã dùng để tạo ký quỹ', 'Used to create the escrow') : ver.status === 'superseded' ? tr('Đã bị thay bằng bản mới', 'Replaced by a newer version') : ver.buyerSigned && ver.sellerSigned ? tr('Hai bên đã ký', 'Both signed') : ver.buyerSigned || ver.sellerSigned ? tr('Một bên đã ký', 'One side signed') : tr('Chờ ký', 'Awaiting signatures')}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <details className="card">
+          <summary className="cursor-pointer text-sm font-semibold">{tr('Mã băm thỏa thuận và hạn chữ ký', 'Agreement hash and signing deadline')}</summary>
+          <div className="mt-3 space-y-2 text-xs text-[var(--muted)]">
             <div><span className="label !mb-0.5">Agreement hash</span><span className="mono break-all">{latest.agreementHash ?? tr('Sẽ có sau khi đối tác tham gia', 'Available once the counterparty joins')}</span></div>
             <div><span className="label !mb-0.5">{tr('Chữ ký có hiệu lực đến', 'Signatures valid until')}</span>{formatDateTime(latest.signDeadline, lang)}</div>
           </div>
-        </aside>
+        </details>
       </div>
     </div>
   )

@@ -53,7 +53,7 @@ export function InvitePanel({ draft }: { draft: DraftView }) {
   }
 
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-4">
       <div>
         <h2 className="display text-lg font-semibold">{tr('Mời đối tác', 'Invite your counterparty')}</h2>
         <p className="text-sm text-[var(--muted)]">

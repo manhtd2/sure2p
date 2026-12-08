@@ -36,7 +36,7 @@ export function DeleteDraftButton({ draftId, onDeleted }: Props) {
   return (
     <div className="space-y-2">
       {confirming ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#fde8ec] p-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--danger-bg)] p-3 text-sm">
           <span className="text-[var(--danger)]">{tr('Xóa bản nháp và lời mời này? Link, mã và QR đã gửi sẽ không dùng được nữa.', 'Delete this draft and its invitation? The link, code and QR you shared will stop working.')}</span>
           <button type="button" className="btn btn-danger !min-h-9 !px-3 text-xs" disabled={busy} onClick={() => void remove()}>
             {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} {tr('Xóa', 'Delete')}

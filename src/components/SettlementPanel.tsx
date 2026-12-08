@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSignTypedData, useWriteContract } from 'wagmi'
@@ -93,7 +94,7 @@ export function SettlementPanel({ view, onChanged }: Props) {
   const pBuyerRefund = open ? BigInt(open.settlement.buyerPriceRefund) : 0n
 
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-4">
       <div className="flex items-start gap-2">
         <Handshake className="mt-0.5 size-4 shrink-0 text-[var(--accent-hover)]" />
         <div>
@@ -105,7 +106,7 @@ export function SettlementPanel({ view, onChanged }: Props) {
       </div>
 
       <div className="inner space-y-3 p-4">
-        <label className="label" htmlFor="refund">{tr('Hoàn lại cho Buyer từ giá (USDC)', 'Refund to Buyer from the price (USDC)')}</label>
+        <label className="label" htmlFor="refund">{tr('Hoàn lại cho người mua từ giá (USDC)', 'Refund to Buyer from the price (USDC)')}</label>
         <input id="refund" className="field tabular-nums" inputMode="decimal" value={refund} onChange={(e) => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (/^\d*\.?\d{0,6}$/.test(v)) setRefund(v) }} placeholder={`0 - ${usdc(price)}`} />
         {refundValid && refundUnits !== null && (
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -123,13 +124,13 @@ export function SettlementPanel({ view, onChanged }: Props) {
         <div className="inner space-y-3 p-4">
           <div className="label">{tr('Đề xuất hiện tại', 'Current proposal')}</div>
           <p className="text-sm">
-            Buyer: <span className="tabular-nums font-semibold">{usdcWithCommas(pBuyerRefund + buyerDeposit)} USDC</span> · Seller:{' '}
+            {roleLabel('buyer', tr)}: <span className="tabular-nums font-semibold">{usdcWithCommas(pBuyerRefund + buyerDeposit)} USDC</span> · {roleLabel('seller', tr)}:{' '}
             <span className="tabular-nums font-semibold">{usdcWithCommas(price - pBuyerRefund + sellerDeposit)} USDC</span>
           </p>
           <p className="text-xs text-[var(--muted)]">{tr('Chữ ký có hiệu lực đến', 'Signatures valid until')} {formatDateTime(Number(open.settlement.deadline), lang)}</p>
           <ul className="space-y-1 text-sm">
-            {([['Buyer', open.buyerSig], ['Seller', open.sellerSig]] as const).map(([label, sig]) => (
-              <li key={label} className="flex items-center gap-2">{sig ? <CheckCircle2 className="size-4 text-[var(--success)]" /> : <CircleDashed className="size-4 text-[var(--subtle)]" />} {label} {sig ? tr('đã ký', 'signed') : tr('chưa ký', 'not signed')}</li>
+            {([['buyer', open.buyerSig], ['seller', open.sellerSig]] as const).map(([r, sig]) => (
+              <li key={r} className="flex items-center gap-2">{sig ? <CheckCircle2 className="size-4 text-[var(--success)]" /> : <CircleDashed className="size-4 text-[var(--subtle)]" />} {roleLabel(r, tr)} {sig ? tr('đã ký', 'signed') : tr('chưa ký', 'not signed')}</li>
             ))}
           </ul>
           {open.expired && <p className="text-sm text-[var(--warn)]">{tr('Đề xuất này đã hết hạn. Hãy tạo đề xuất mới.', 'This proposal expired. Create a new one.')}</p>}
@@ -142,7 +143,7 @@ export function SettlementPanel({ view, onChanged }: Props) {
           {!open.expired && bothSigned && open.buyerSig && open.sellerSig && (
             <ChainAction
               label={tr('Thực hiện dàn xếp trên chuỗi', 'Execute the settlement onchain')}
-              hint={tr('Ai cũng có thể gửi giao dịch này. Sau đó mỗi bên tự claim.', 'Either side can submit this. Each side then claims.')}
+              hint={tr('Ai cũng có thể gửi giao dịch này. Sau đó mỗi bên tự nhận tiền.', 'Either side can submit this. Each side then claims.')}
               send={() =>
                 writeContractAsync({
                   address: ESCROW_ADDRESS,

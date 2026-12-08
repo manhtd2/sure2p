@@ -12,5 +12,5 @@ export default function TransactionDetail() {
   const { tr } = useLang()
   if (DRAFT_REF.test(ref)) return <DraftPanel draftId={ref} />
   if (isPublicId(ref)) return <EscrowPanel publicId={ref} />
-  return <p className="card p-6 text-sm text-[var(--danger)]">{tr('Không tìm thấy giao dịch.', 'Transaction not found.')}</p>
+  return <p className="card text-sm text-[var(--danger)]">{tr('Không tìm thấy giao dịch.', 'Transaction not found.')}</p>
 }

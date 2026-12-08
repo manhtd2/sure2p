@@ -28,16 +28,16 @@ export default function AdminEscrows() {
   return (
     <div className="space-y-5">
       <h1 className="display text-3xl font-bold">{tr('Giám sát ký quỹ', 'Escrow supervision')}</h1>
-      {!ok && <p className="card p-4 text-sm text-[var(--warn)]" role="alert">{tr('Không đọc được chuỗi lúc này: các số bên dưới là Chưa rõ.', 'The chain cannot be read right now: figures below are Unknown.')}</p>}
+      {!ok && <p className="card text-sm text-[var(--warn)]" role="alert">{tr('Không đọc được chuỗi lúc này: các số bên dưới là Chưa rõ.', 'The chain cannot be read right now: figures below are Unknown.')}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {cells.map(([k, v]) => (
-          <div key={k} className="card p-4">
+          <div key={k} className="card">
             <p className="label">{k}</p>
             <p className="display text-2xl font-bold tabular-nums">{ok && v !== undefined ? `${usdcWithCommas(v)} USDC` : tr('Chưa rõ', 'Unknown')}</p>
           </div>
         ))}
       </div>
-      <p className="card p-4 text-sm">
+      <p className="card text-sm">
         {d.reserves.status === 'covered' && tr('Số dư lớn hơn hoặc bằng nghĩa vụ ở cùng một khối.', 'The balance covers the obligations at one block.')}
         {d.reserves.status === 'shortfall' && <strong className="text-[var(--danger)]">{tr('THIẾU: số dư thấp hơn nghĩa vụ. Dừng và điều tra.', 'SHORTFALL: balance is below obligations. Stop and investigate.')}</strong>}
         {d.reserves.status === 'unknown' && tr('Không kiểm chứng được khả năng chi trả.', 'Solvency cannot be verified.')}

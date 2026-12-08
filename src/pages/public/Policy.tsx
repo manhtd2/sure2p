@@ -23,13 +23,13 @@ export default function Policy({ id }: { id: keyof typeof POLICIES }) {
         </span>
         <span className="mono break-all text-[var(--muted)]" title="policyHash">{POLICY_HASH}</span>
       </div>
-      {p.draft && <p className="rounded-xl bg-[#fff8e6] p-3 text-sm text-[var(--warn)]">{tr('Bản dự thảo chờ duyệt pháp lý.', 'Draft pending legal review.')}</p>}
+      {p.draft && <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">{tr('Bản dự thảo chờ duyệt pháp lý.', 'Draft pending legal review.')}</p>}
       {lang === 'en' && (
         <p className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-muted)] p-3 text-sm">
           {en ? 'English is a reference translation. The Vietnamese text is the controlling version until the project owner names who reviews translations (decision D10).' : 'English translation pending (decision D10). The text below is the Vietnamese version.'}
         </p>
       )}
-      <div className="card p-6"><Blocks blocks={p.blocks} /></div>
+      <div className="card"><Blocks blocks={p.blocks} /></div>
       <p className="text-sm">
         <Link to="/contact" className="underline">{tr('Có câu hỏi? Liên hệ', 'Questions? Contact us')}</Link>
       </p>

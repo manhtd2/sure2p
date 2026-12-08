@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useState } from 'react'
 import { Scale } from 'lucide-react'
 import { useLang } from '@/i18n'
@@ -19,11 +20,11 @@ export function RiskDisclosure({ priceUnits, buyerWallet, sellerWallet, onAcknow
   const b = fundingBreakdown(priceUnits)
   const items: Array<[string, string]> = [
     [
-      'Buyer nạp 100% giá hàng cộng khoản cọc bảo đảm bằng 25% giá; Seller nạp một khoản cọc 25% riêng. Mỗi khoản cọc làm tròn lên đơn vị USDC nhỏ nhất.',
+      'Người mua nạp 100% giá hàng cộng khoản cọc bảo đảm bằng 25% giá; người bán nạp một khoản cọc 25% riêng. Mỗi khoản cọc làm tròn lên đơn vị USDC nhỏ nhất.',
       'The Buyer deposits 100% of the goods price plus a security deposit of 25% of that price; the Seller deposits a separate 25% security deposit. Each deposit is rounded up to the next USDC unit.',
     ],
     [
-      'Tiền do hợp đồng thông minh sure2p giữ, chưa nằm trong ví Seller. Khi hoàn tất hợp lệ, Seller được nhận 100% giá (kể cả hoàn tất sớm) và cả hai khoản cọc được hoàn.',
+      'Tiền do hợp đồng thông minh sure2p giữ, chưa nằm trong ví người bán. Khi hoàn tất hợp lệ, người bán được nhận 100% giá (kể cả hoàn tất sớm) và cả hai khoản cọc được hoàn.',
       "Funds are held by the sure2p smart contract, not yet in the Seller's wallet. On valid completion the Seller is entitled to 100% of the price (even if completed early) and both deposits are refunded.",
     ],
     [
@@ -59,24 +60,24 @@ export function RiskDisclosure({ priceUnits, buyerWallet, sellerWallet, onAcknow
       {priceUnits > 0n && (
         <dl className="grid gap-2 rounded-xl bg-[var(--surface-muted)] p-3 text-xs sm:grid-cols-2">
           <div>
-            <dt className="label !mb-0.5">{tr('Buyer nạp (giá + cọc)', 'Buyer funds (price + deposit)')}</dt>
+            <dt className="label !mb-0.5">{tr('Người mua nạp (giá + cọc)', 'Buyer funds (price + deposit)')}</dt>
             <dd className="tabular-nums font-semibold">{usdcWithCommas(b.buyerFunding)} USDC</dd>
           </div>
           <div>
-            <dt className="label !mb-0.5">{tr('Seller nạp (cọc)', 'Seller funds (deposit)')}</dt>
+            <dt className="label !mb-0.5">{tr('Người bán nạp (cọc)', 'Seller funds (deposit)')}</dt>
             <dd className="tabular-nums font-semibold">{usdcWithCommas(b.sellerFunding)} USDC</dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="label !mb-0.5">{tr('Ví nhận cố định', 'Fixed payout wallets')}</dt>
             <dd className="mono break-all">
-              Buyer: {buyerWallet ?? '-'}
+              {roleLabel('buyer', tr)}: {buyerWallet ?? '-'}
               <br />
-              Seller: {sellerWallet ?? '-'}
+              {roleLabel('seller', tr)}: {sellerWallet ?? '-'}
             </dd>
           </div>
         </dl>
       )}
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-white/70 p-3 text-sm">
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm">
         <input
           type="checkbox"
           className="mt-0.5 size-4 shrink-0"

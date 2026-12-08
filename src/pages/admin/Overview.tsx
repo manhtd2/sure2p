@@ -29,18 +29,18 @@ export default function AdminOverview() {
     <div className="space-y-5">
       <h1 className="display text-3xl font-bold">{tr('Tổng quan', 'Overview')}</h1>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Link to={me.role === 'reviewer' ? '/admin/appeals' : '/admin/cases'} className="card p-4">
+        <Link to={me.role === 'reviewer' ? '/admin/appeals' : '/admin/cases'} className="card">
           <p className="label">{tr('Cần bạn xử lý', 'Needs you')}</p>
           <p className="display text-3xl font-bold tabular-nums">{me.role ? todo : '—'}</p>
           {me.role === 'arbiter' && d.activeNeedingFlag > 0 && (
             <p className="text-xs text-[var(--warn)]">{tr(`${d.activeNeedingFlag} vụ quá hạn chưa được đánh dấu`, `${d.activeNeedingFlag} overdue deal(s) not flagged yet`)}</p>
           )}
         </Link>
-        <div className="card p-4">
+        <div className="card">
           <p className="label">{tr('Chờ kháng cáo hoặc chốt', 'Waiting for appeal or finalize')}</p>
           <p className="display text-3xl font-bold tabular-nums">{n('preliminary_ruling')}</p>
         </div>
-        <div className="card p-4">
+        <div className="card">
           <p className="label">{tr('Đối chiếu số dư', 'Reconciliation')}</p>
           <p className="font-semibold">
             {d.reconciliation ? (d.reconciliation.ok ? tr('Khớp', 'Balanced') : tr('LỆCH: số dư thấp hơn nghĩa vụ', 'MISMATCH: balance below obligations')) : tr('Chưa rõ', 'Unknown')}
@@ -50,7 +50,7 @@ export default function AdminOverview() {
           </p>
         </div>
       </div>
-      <section className="card p-5">
+      <section className="card">
         <h2 className="display text-lg font-bold">{tr('Số giao dịch theo trạng thái', 'Deals by stage')}</h2>
         {stages.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{tr('Chưa có giao dịch nào trên hợp đồng này.', 'No deal exists on this contract yet.')}</p>

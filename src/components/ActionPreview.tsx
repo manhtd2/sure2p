@@ -112,13 +112,13 @@ export function ActionPreview({ id, onClose }: { id: string; onClose: () => void
   }
 
   return (
-    <section className="card space-y-3 p-5" aria-live="polite">
+    <section className="card space-y-3" aria-live="polite">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="chip"><ShieldCheck className="size-3.5" /> {tr('Bản xem trước. Chưa làm gì cả.', 'Preview. Nothing has been done.')}</span>
         {live ? (
           <span className="chip" role="timer"><Clock className="size-3.5" /> {tr(`Còn ${Math.max(left, 0)} giây`, `${Math.max(left, 0)} s left`)}</span>
         ) : (
-          !result && <span className="chip !bg-[#fde8ec] !text-[var(--danger)]">{q.data.status === 'ready' ? tr('Hết hạn', 'Expired') : q.data.status}</span>
+          !result && <span className="chip !bg-[var(--danger-bg)] !text-[var(--danger)]">{q.data.status === 'ready' ? tr('Hết hạn', 'Expired') : q.data.status}</span>
         )}
       </div>
       <h3 className="display text-lg font-bold">{p.title}</h3>
@@ -131,7 +131,7 @@ export function ActionPreview({ id, onClose }: { id: string; onClose: () => void
         </dl>
       )}
       {p.warnings.map((w) => (
-        <p key={w} className="flex items-start gap-2 rounded-xl bg-[#fff4d6] p-3 text-xs text-[var(--warn)]"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> {w}</p>
+        <p key={w} className="flex items-start gap-2 rounded-xl bg-[var(--warn-bg)] p-3 text-xs text-[var(--warn)]"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> {w}</p>
       ))}
       {error && <p className="text-sm text-[var(--danger)]" role="alert">{error}</p>}
 

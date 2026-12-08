@@ -58,7 +58,7 @@ export const docsC: Doc[] = [
         'Vòng đời: createEscrow, fundBuyer, fundSeller, expireUnfunded, declareHandover, acknowledgeReceipt, confirmBuyerAcceptance, finalizeMutualCompletion.',
         'Quá hạn và tranh chấp: flagOverdue, openDispute, anchorEvidence.',
         'Phán quyết: issuePreliminaryRuling, appeal, finalizeRuling, issueFinalRuling.',
-        'Tiền: executeMutualSettlement, claim.',
+        'Tiền: executeMutualSettlement, nhận tiền.',
       ] },
       { p: 'Vai trò: owner (đổi người giữ vai trò), arbiter (phán quyết sơ bộ), appealReviewer (phán quyết cuối) và penaltyWallet (cố định lúc deploy). Sổ đăng ký tài khoản có vai trò bảo mật để chặn ví tạo ký quỹ mới.' },
       { pending: 'D06', text: 'Báo cáo kiểm toán bên thứ ba chưa có. Xem trang Tin cậy.' },

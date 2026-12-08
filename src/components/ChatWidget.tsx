@@ -218,14 +218,14 @@ export function ChatWidget() {
       >
         <MessageCircle className="size-5" />
         <span className="hidden sm:inline">{tr('Trợ lý', 'Assistant')}</span>
-        {mineCount > 0 && <span className="rounded-full bg-white px-1.5 text-xs font-bold text-[var(--accent)]">{mineCount}</span>}
+        {mineCount > 0 && <span className="rounded-full bg-[var(--surface)] px-1.5 text-xs font-bold text-[var(--accent)]">{mineCount}</span>}
       </button>
     )
   }
 
   return (
     <section
-      className={`card fixed z-40 flex flex-col overflow-hidden shadow-2xl ${small ? 'inset-x-2 bottom-2 h-[75vh]' : ''}`}
+      className={`card fixed z-40 flex flex-col overflow-hidden shadow-2xl ${small ? 'inset-x-2 bottom-16 h-[70vh]' : ''}`}
       style={style}
       aria-label={tr('Khung chat trợ lý', 'Assistant chat window')}
       onKeyDown={(e) => {
@@ -260,7 +260,7 @@ export function ChatWidget() {
         </select>
         <div className="flex gap-1" role="tablist">
           {(['todo', 'chat'] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${tab === k ? 'bg-[var(--accent)] text-white' : 'bg-white/70'}`}>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${tab === k ? 'bg-[var(--accent)] text-white' : 'bg-[var(--surface)]'}`}>
               {k === 'todo' ? `${tr('Việc cần làm', 'To do')}${mineCount > 0 ? ` (${mineCount})` : ''}` : tr('Hỏi đáp', 'Ask')}
             </button>
           ))}
@@ -281,7 +281,7 @@ export function ChatWidget() {
             <ul ref={log} className="max-h-[22rem] space-y-2 overflow-y-auto" aria-live="polite">
               {msgs.length === 0 && <li className="text-sm text-[var(--muted)]">{tr('Hỏi tôi về từng bước của giao dịch, hạn chót, số tiền hoặc cách làm.', 'Ask me about each step of a deal, deadlines, amounts or how to do something.')}</li>}
               {msgs.map((m, i) => (
-                <li key={i} className={`rounded-xl p-2.5 text-sm ${m.role === 'user' ? 'ml-8 bg-white' : 'mr-4 bg-[var(--surface-2)]'}`}>
+                <li key={i} className={`rounded-xl p-2.5 text-sm ${m.role === 'user' ? 'ml-8 bg-[var(--surface)]' : 'mr-4 bg-[var(--surface-2)]'}`}>
                   <p className="whitespace-pre-line">{m.text}</p>
                   {m.todos && m.todos.length > 0 && <div className="mt-2"><TodoList todos={m.todos} onPrepare={(t) => void prepare(t)} /></div>}
                   {m.links && m.links.length > 0 && (

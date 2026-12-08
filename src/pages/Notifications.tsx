@@ -31,7 +31,7 @@ export default function Notifications() {
         {unread > 0 && <button type="button" className="btn btn-ghost" onClick={() => void readAll()}>{tr('Đánh dấu đã đọc tất cả', 'Mark all read')}</button>}
       </div>
       {items.length === 0 ? (
-        <p className="card p-6 text-sm text-[var(--muted)]">{tr('Chưa có thông báo nào.', 'No notifications yet.')}</p>
+        <p className="card text-sm text-[var(--muted)]">{tr('Chưa có thông báo nào.', 'No notifications yet.')}</p>
       ) : (
         <ul className="space-y-2">
           {items.map((n) => {
@@ -41,7 +41,7 @@ export default function Notifications() {
                 <Link
                   to={d.to}
                   onClick={() => void markRead([n.key]).then(() => qc.invalidateQueries({ queryKey: ['notifications'] }))}
-                  className={`card flex items-start gap-3 p-4 ${n.read ? 'opacity-60' : ''}`}
+                  className={`card flex items-start gap-3 ${n.read ? 'opacity-60' : ''}`}
                 >
                   <span className={`mt-2 size-2.5 shrink-0 rounded-full ${dot[n.severity]}`} aria-hidden />
                   <span className="min-w-0 flex-1">

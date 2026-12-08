@@ -46,7 +46,7 @@ export function Blocks({ blocks }: { blocks: Block[] }): ReactNode {
         if ('code' in b) return <pre key={i} className="mono overflow-x-auto rounded-xl bg-[var(--surface-muted)] p-3 text-xs">{b.code}</pre>
         if ('warn' in b)
           return (
-            <div key={i} className="flex gap-2 rounded-xl border border-[#e6c27a] bg-[#fff8e6] p-3 text-sm text-[var(--warn)]">
+            <div key={i} className="flex gap-2 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{b.warn}</span>
             </div>

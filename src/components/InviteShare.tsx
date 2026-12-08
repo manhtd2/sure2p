@@ -52,7 +52,7 @@ export function InviteShare({ token, code, expiresAt }: Props) {
         <QrCode className="size-4" /> {tr('Lời mời cho đối tác', 'Invitation for your counterparty')}
       </div>
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div className="flex size-[168px] shrink-0 items-center justify-center rounded-xl bg-white p-2">
+        <div className="flex size-[168px] shrink-0 items-center justify-center rounded-xl bg-[var(--surface)] p-2">
           {qr ? <img src={qr} alt={tr('Mã QR lời mời', 'Invitation QR code')} width={152} height={152} /> : <span className="text-xs text-[var(--subtle)]">...</span>}
         </div>
         <div className="w-full min-w-0 space-y-3">

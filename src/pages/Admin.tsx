@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import { useWriteContract } from 'wagmi'
@@ -43,7 +44,7 @@ export default function Admin() {
   const me = useQuery({ queryKey: ['admin-me'], queryFn: () => api<AdminMe>('/admin/me') })
 
   if (me.isLoading) return <Loader />
-  if (me.error) return <p className="card p-6 text-sm text-[var(--danger)]">{errorText(me.error, tr)}</p>
+  if (me.error) return <p className="card text-sm text-[var(--danger)]">{errorText(me.error, tr)}</p>
   const m = me.data
   if (!m?.role && !m?.security && m?.penaltyWallet) {
     return (
@@ -58,7 +59,7 @@ export default function Admin() {
   }
   if (!m?.role && !m?.security) {
     return (
-      <section className="card space-y-2 p-6">
+      <section className="card space-y-2">
         <h1 className="display text-2xl font-bold">{tr('Admin console', 'Admin console')}</h1>
         <p className="text-sm text-[var(--muted)]">
           {tr(
@@ -94,7 +95,7 @@ export function CasesPage({ appealsOnly = false }: { appealsOnly?: boolean }) {
   const navigate = useNavigate()
   const me = useQuery({ queryKey: ['admin-me'], queryFn: () => api<AdminMe>('/admin/me') }).data
   if (!me?.role) {
-    return <p className="card p-6 text-sm text-[var(--muted)]">{tr('Chỉ Arbiter và Appeal Reviewer xem được hồ sơ tranh chấp.', 'Only the Arbiter and the Appeal Reviewer can see dispute cases.')}</p>
+    return <p className="card text-sm text-[var(--muted)]">{tr('Chỉ Arbiter và Appeal Reviewer xem được hồ sơ tranh chấp.', 'Only the Arbiter and the Appeal Reviewer can see dispute cases.')}</p>
   }
   return <CaseList role={me.role} appealsOnly={appealsOnly} onOpen={(id) => void navigate(`/admin/cases/${id}`)} />
 }
@@ -120,18 +121,18 @@ function CaseList({ role, onOpen, appealsOnly }: { role: 'arbiter' | 'reviewer';
         </p>
       </div>
       {list.isLoading ? <Loader /> : items.length === 0 ? (
-        <p className="card p-6 text-sm text-[var(--muted)]">{tr('Không có vụ nào đang mở.', 'No open cases.')}</p>
+        <p className="card text-sm text-[var(--muted)]">{tr('Không có vụ nào đang mở.', 'No open cases.')}</p>
       ) : (
         <ul className="space-y-3">
           {items.map((c) => (
             <li key={c.publicId}>
-              <button type="button" onClick={() => onOpen(c.publicId)} className="card flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left">
+              <button type="button" onClick={() => onOpen(c.publicId)} className="card flex w-full flex-wrap items-center justify-between gap-3 text-left">
                 <div className="space-y-1">
                   <div className="font-semibold">{c.title ?? tr('Giao dịch', 'Transaction')}</div>
                   <div className="mono text-xs text-[var(--muted)]">{c.publicId} · {usdcWithCommas(c.price)} USDC</div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {c.actionable && <span className="chip !bg-[#fff4d6] !text-[var(--warn)]">{tr('Cần bạn xử lý', 'Needs you')}</span>}
+                  {c.actionable && <span className="chip !bg-[var(--warn-bg)] !text-[var(--warn)]">{tr('Cần bạn xử lý', 'Needs you')}</span>}
                   {c.needsFlag ? <span className="chip">{tr('Quá hạn, chưa đánh dấu', 'Overdue, not flagged')}</span> : <StageLabel stage={c.stage} />}
                 </div>
               </button>
@@ -158,7 +159,7 @@ export function CaseDetailPage() {
     void qc.invalidateQueries({ queryKey: ['admin-cases'] })
     void qc.invalidateQueries({ queryKey: ['evidence', publicId] })
   }
-  if (q.error) return <p className="card p-6 text-sm text-[var(--danger)]">{errorText(q.error, tr)}</p>
+  if (q.error) return <p className="card text-sm text-[var(--danger)]">{errorText(q.error, tr)}</p>
   if (!q.data) return <Loader />
   const v = q.data
   const id = BigInt(v.onChainId)
@@ -182,7 +183,7 @@ export function CaseDetailPage() {
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-5">
           {v.stage === 'active' && (
-            <section className="card space-y-2 p-5">
+            <section className="card space-y-2">
               <p className="text-sm text-[var(--ink-2)]">{tr('Giao dịch đã quá hạn nhưng chưa ai đánh dấu. Cần đánh dấu quá hạn trước khi Arbiter ra phán quyết. Ai cũng gọi được.', 'This deal is past a deadline but nobody has flagged it. It must be flagged overdue before the Arbiter can rule. Anyone can do this.')}</p>
               <ChainAction label={tr('Đánh dấu quá hạn', 'Flag overdue')} send={() => writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName: 'flagOverdue', args: [id], chainId: CHAIN_ID })} onDone={refresh} />
             </section>
@@ -192,7 +193,7 @@ export function CaseDetailPage() {
           {canFinal && (
             <>
               {v.ruling?.appeal && (
-                <section className="card space-y-2 p-5">
+                <section className="card space-y-2">
                   <h2 className="display text-lg font-semibold">{tr('Lý do kháng cáo', 'Appeal reason')}</h2>
                   <p className="whitespace-pre-wrap break-words text-sm">{v.ruling.notes[v.ruling.appeal.reasonHash] ?? v.ruling.appeal.reasonHash}</p>
                   <p className="text-xs text-[var(--muted)]">{tr('Kháng cáo bởi', 'Appealed by')} <span className="mono">{shortAddress(v.ruling.appeal.by)}</span></p>
@@ -202,7 +203,7 @@ export function CaseDetailPage() {
             </>
           )}
           {waitingAppeal && prelim && (
-            <section className="card space-y-3 p-5">
+            <section className="card space-y-3">
               <h2 className="display text-lg font-semibold">{tr('Phán quyết sơ bộ', 'Preliminary ruling')}</h2>
               <DecisionSummary view={v} decision={prelim} reason={v.ruling?.notes[prelim.reasonHash]} />
               {remaining >= 0 ? (
@@ -213,44 +214,44 @@ export function CaseDetailPage() {
             </section>
           )}
           {v.stage === 'ruled' && v.ruling?.final && (
-            <section className="card space-y-3 p-5">
+            <section className="card space-y-3">
               <h2 className="display text-lg font-semibold">{tr('Phán quyết cuối cùng', 'Final ruling')}</h2>
               <DecisionSummary view={v} decision={v.ruling.final} reason={v.ruling.notes[v.ruling.final.reasonHash]} />
             </section>
           )}
           {v.stage === 'appealed' && v.role === 'arbiter' && (
-            <p className="card p-5 text-sm text-[var(--muted)]">{tr('Vụ này đã bị kháng cáo. Appeal Reviewer sẽ ra phán quyết cuối cùng.', 'This case was appealed. The Appeal Reviewer will issue the final ruling.')}</p>
+            <p className="card text-sm text-[var(--muted)]">{tr('Vụ này đã bị kháng cáo. Appeal Reviewer sẽ ra phán quyết cuối cùng.', 'This case was appealed. The Appeal Reviewer will issue the final ruling.')}</p>
           )}
 
           <DeliveryProofPanel publicId={v.publicId} viewer="admin" canUpload={false} hideWhenEmpty />
           <EvidencePanel publicId={v.publicId} canUpload={false} canAnchor={false} />
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3">
             <h2 className="display text-lg font-semibold">{tr('Lịch sử trên chuỗi', 'Onchain history')}</h2>
             <HistoryList events={v.history} />
           </section>
         </div>
 
         <aside className="space-y-4">
-          <section className="card space-y-2 p-5 text-sm">
+          <section className="card space-y-2 text-sm">
             <div className="label">{tr('Số tiền', 'Amounts')}</div>
             <div className="flex justify-between"><span>{tr('Giá', 'Price')}</span><span className="tabular-nums font-semibold">{usdcWithCommas(v.price)} USDC</span></div>
-            <div className="flex justify-between"><span>{tr('Cọc Buyer', 'Buyer deposit')}</span><span className="tabular-nums">{usdcWithCommas(v.buyerDeposit)} USDC</span></div>
-            <div className="flex justify-between"><span>{tr('Cọc Seller', 'Seller deposit')}</span><span className="tabular-nums">{usdcWithCommas(v.sellerDeposit)} USDC</span></div>
+            <div className="flex justify-between"><span>{tr('Cọc người mua', 'Buyer deposit')}</span><span className="tabular-nums">{usdcWithCommas(v.buyerDeposit)} USDC</span></div>
+            <div className="flex justify-between"><span>{tr('Cọc người bán', 'Seller deposit')}</span><span className="tabular-nums">{usdcWithCommas(v.sellerDeposit)} USDC</span></div>
           </section>
-          <section className="card space-y-2 p-5 text-xs text-[var(--muted)]">
+          <section className="card space-y-2 text-xs text-[var(--muted)]">
             <div className="label">{tr('Các bên', 'Parties')}</div>
-            <div>Buyer <span className="mono break-all">{v.buyerWallet}</span></div>
-            <div>Seller <span className="mono break-all">{v.sellerWallet}</span></div>
+            <div>{roleLabel('buyer', tr)} <span className="mono break-all">{v.buyerWallet}</span></div>
+            <div>{roleLabel('seller', tr)} <span className="mono break-all">{v.sellerWallet}</span></div>
             {v.disputeOpenedBy && <div>{tr('Tranh chấp mở bởi', 'Dispute opened by')} <span className="mono">{shortAddress(v.disputeOpenedBy)}</span></div>}
           </section>
           {v.terms && (
-            <section className="card space-y-2 p-5 text-sm">
+            <section className="card space-y-2 text-sm">
               <div className="label">{tr('Điều khoản đã ký', 'Signed terms')}</div>
               <p className="whitespace-pre-wrap break-words text-[var(--ink-2)]">{v.terms.description}</p>
               <p className="text-xs text-[var(--muted)]">{tr('Tiêu chí nghiệm thu', 'Acceptance criteria')}: {v.terms.acceptanceCriteria}</p>
               {(v.terms.attachments?.length ?? 0) > 0 && (
                 <div className="space-y-2 pt-2">
-                  <div className="label">{tr('Tài liệu mô tả hàng của Buyer (đối chiếu với hàng thực nhận)', "Buyer's description files (compare with the goods received)")}</div>
+                  <div className="label">{tr('Tài liệu mô tả hàng của người mua (đối chiếu với hàng thực nhận)', "Buyer's description files (compare with the goods received)")}</div>
                   <AttachmentList files={v.terms.attachments!} href={(sha) => `/api/transactions/${v.publicId}/evidence?attachment=${sha}`} lock="evidence" />
                 </div>
               )}

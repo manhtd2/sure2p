@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -48,20 +49,20 @@ export default function AdminAccounts() {
         )}
       </p>
       {!me.security && (
-        <p className="rounded-xl bg-[#fff4d6] p-3 text-sm text-[var(--warn)]">
+        <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">
           {tr('Chỉ ví owner của hợp đồng (quản trị bảo mật) mới cấm hoặc bỏ cấm được. Ví của bạn chỉ xem.', 'Only the contract owner wallet (the security admin) can ban or unban. Your wallet is read-only.')}
         </p>
       )}
       {error && <p className="text-sm text-[var(--danger)]" role="alert">{error}</p>}
       {q.data.items.length === 0 ? (
-        <p className="card p-6 text-sm text-[var(--muted)]">{tr('Chưa có phán quyết cuối nào xác nhận gian lận.', 'No final ruling has confirmed fraud yet.')}</p>
+        <p className="card text-sm text-[var(--muted)]">{tr('Chưa có phán quyết cuối nào xác nhận gian lận.', 'No final ruling has confirmed fraud yet.')}</p>
       ) : (
         <ul className="space-y-3">
           {q.data.items.map((i) => (
-            <li key={`${i.publicId}-${i.side}`} className="card space-y-3 p-4">
+            <li key={`${i.publicId}-${i.side}`} className="card space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold">{i.side === 'buyer' ? 'Buyer' : 'Seller'} · <span className="mono text-xs">{i.publicId}</span></p>
+                  <p className="font-semibold">{roleLabel(i.side, tr)} · <span className="mono text-xs">{i.publicId}</span></p>
                   <p className="mono text-xs text-[var(--muted)]">{shortAddress(i.wallet)} · {i.phoneMasked ?? tr('chưa liên kết tài khoản', 'no linked account')}</p>
                 </div>
                 <div className="flex gap-2">

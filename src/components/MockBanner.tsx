@@ -6,7 +6,7 @@ export function MockBanner({ otpProvider }: { otpProvider?: string }) {
   const { tr } = useLang()
   if (otpProvider !== 'mock') return null
   return (
-    <div className="flex items-center justify-center gap-2 bg-[#fff4d6] px-4 py-1.5 text-center text-xs font-medium text-[var(--warn)]">
+    <div className="flex items-center justify-center gap-2 bg-[var(--warn-bg)] px-4 py-1.5 text-center text-xs font-medium text-[var(--warn)]">
       <FlaskConical className="size-3.5 shrink-0" />
       <span>
         {tr(

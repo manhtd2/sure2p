@@ -1,4 +1,7 @@
+import { NETWORK } from '@/lib/network'
 import { useState } from 'react'
+import { fundingBreakdown } from '@/shared/protocol'
+import { usdcWithCommas } from '@/lib/format'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ShoppingBag, Store, Wallet } from 'lucide-react'
@@ -18,6 +21,7 @@ export default function NewTransaction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdId, setCreatedId] = useState<string | null>(null)
+  const [priceUnits, setPriceUnits] = useState(0n)
   const restricted = me?.accountStatus !== undefined && me.accountStatus !== 'active'
   const needsWallet = Boolean(me?.authenticated) && !hasWallet
 
@@ -50,34 +54,38 @@ export default function NewTransaction() {
   }
 
   const roles: Array<['buyer' | 'seller', string, string, typeof ShoppingBag]> = [
-    ['seller', tr('Tôi là Seller', 'I am the Seller'), tr('Tôi bán hàng và nạp cọc 25%.', 'I sell and fund a 25% deposit.'), Store],
-    ['buyer', tr('Tôi là Buyer', 'I am the Buyer'), tr('Tôi mua, nạp giá + cọc 25%.', 'I buy and fund price + 25% deposit.'), ShoppingBag],
+    ['seller', tr('Tôi là người bán', 'I am the Seller'), tr('Tôi bán hàng và nạp cọc 25%.', 'I sell and fund a 25% deposit.'), Store],
+    ['buyer', tr('Tôi là người mua', 'I am the Buyer'), tr('Tôi mua, nạp giá + cọc 25%.', 'I buy and fund price + 25% deposit.'), ShoppingBag],
   ]
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <div>
-        <h1 className="display text-3xl font-bold">{tr('Tạo giao dịch', 'Create a transaction')}</h1>
+        <p className="eyebrow">{tr('Bản nháp ngoài chuỗi', 'Offchain draft')}</p>
+        <h1 className="display text-3xl font-bold tracking-tight sm:text-4xl">{tr('Tạo giao dịch', 'Create escrow')}</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           {tr('Đây mới là bản nháp ngoài chuỗi. Chưa có khoản tiền nào bị khóa cho đến khi hai bên ký và nạp tiền.', 'This is an offchain draft. Nothing is locked until both sides sign and fund.')}
         </p>
       </div>
       {restricted && (
-        <p className="rounded-xl bg-[#fde8ec] p-3 text-sm text-[var(--danger)]" role="alert">
+        <p className="rounded-xl bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)]" role="alert">
           {tr('Tài khoản này không thể tạo giao dịch mới.', 'This account cannot create new transactions.')}
         </p>
       )}
       {needsWallet && (
-        <p className="flex flex-wrap items-center gap-2 rounded-xl border border-[#ecd49a] bg-[#fff4d6] p-3 text-sm text-[var(--warn)]" role="alert">
+        <p className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]" role="alert">
           <Wallet className="size-4 shrink-0" />
-          <span>{tr('Bạn chưa liên kết ví. Tạo giao dịch cần ví đã ký chứng minh quyền sở hữu trên Arc Testnet.', 'You have not linked a wallet yet. Creating a transaction needs a wallet that signed proof of ownership on Arc Testnet.')}</span>
+          <span>{tr(`Bạn chưa liên kết ví. Tạo giao dịch cần ví đã ký chứng minh quyền sở hữu trên ${NETWORK.name}.`, `You have not linked a wallet yet. Creating a transaction needs a wallet that signed proof of ownership on ${NETWORK.name}.`)}</span>
           <Link className="font-semibold underline" to="/signin?next=/transactions/new">
             {tr('Liên kết ví ngay', 'Link a wallet now')}
           </Link>
         </p>
       )}
-      <div className="card space-y-5 p-5">
+      <div className="creategrid">
+      <div className="card space-y-5">
         <TermsForm
+          onPriceUnits={setPriceUnits}
+          hideBreakdown
           submitLabel={tr('Tạo bản nháp và mời đối tác', 'Create draft and invite counterparty')}
           busy={busy || restricted}
           canAttach={role === 'buyer'}
@@ -107,6 +115,49 @@ export default function NewTransaction() {
           </p>
         )}
       </div>
+      <aside className="card balance sticky-summary space-y-1" aria-label={tr('Tóm tắt trực tiếp', 'Live summary')}>
+        <h2 className="display text-xl font-semibold">{tr('Tóm tắt trực tiếp', 'Live summary')}</h2>
+        {priceUnits <= 0n ? (
+          <p className="text-sm text-[var(--dark-card-muted)]">{tr('Nhập giá để xem số tiền mỗi bên phải ký quỹ.', 'Enter a price to see what each side must escrow.')}</p>
+        ) : (
+          <LiveSummary priceUnits={priceUnits} role={role} />
+        )}
+        <p className="pt-2 text-xs text-[var(--dark-card-muted)]">{tr('Tạo bản nháp không khóa tiền.', 'Creating a draft locks no funds.')}</p>
+      </aside>
+      </div>
     </div>
+  )
+}
+
+function LiveSummary({ priceUnits, role }: { priceUnits: bigint; role: 'buyer' | 'seller' }) {
+  const { tr } = useLang()
+  const b = fundingBreakdown(priceUnits)
+  const rows: Array<[string, bigint]> = [
+    [tr('Giá', 'Price'), b.price],
+    [tr('Cọc mỗi bên (25%, làm tròn lên)', 'Each deposit (25%, rounded up)'), b.buyerDeposit],
+    [tr('Tổng khi nạp đủ', 'Total when fully funded'), b.totalEscrow],
+  ]
+  return (
+    <>
+      <small className="block text-[var(--dark-card-muted)]">{tr('Bạn cần nạp', 'Your required funding')}</small>
+      <div className="amount !text-[2rem]">{usdcWithCommas(role === 'buyer' ? b.buyerFunding : b.sellerFunding)} USDC</div>
+      <div className="line" />
+      {rows.map(([label, value]) => (
+        <div key={label} className="activity flex items-baseline justify-between gap-3 !border-[var(--dark-card-line)]">
+          <small className="text-[var(--dark-card-muted)]">{label}</small>
+          <strong className="tabular-nums">{usdcWithCommas(value)}</strong>
+        </div>
+      ))}
+      <div className="grid grid-cols-2 gap-3 pt-2">
+        <div>
+          <small className="text-[var(--dark-card-muted)]">{tr('Người mua nạp', 'Buyer funds')}</small>
+          <div className="font-bold tabular-nums">{usdcWithCommas(b.buyerFunding)}</div>
+        </div>
+        <div>
+          <small className="text-[var(--dark-card-muted)]">{tr('Người bán nạp', 'Seller funds')}</small>
+          <div className="font-bold tabular-nums">{usdcWithCommas(b.sellerFunding)}</div>
+        </div>
+      </div>
+    </>
   )
 }

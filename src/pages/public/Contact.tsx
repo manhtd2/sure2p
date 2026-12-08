@@ -23,7 +23,7 @@ export default function Contact() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="display text-3xl font-bold">{tr('Liên hệ', 'Contact')}</h1>
-      <p className="rounded-xl bg-[#fff8e6] p-3 text-sm text-[var(--warn)]">
+      <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">
         {tr(
           'Không bao giờ gửi cụm từ khôi phục, khóa riêng hay mật khẩu. Vụ tranh chấp đang mở hãy dùng hồ sơ của vụ đó, đừng dùng biểu mẫu này.',
           'Never send recovery phrases, private keys or passwords. For an open dispute use that case, not this form.',
@@ -36,10 +36,10 @@ export default function Contact() {
         )}
       </p>
       {send.isSuccess ? (
-        <div className="card p-5" role="status">{tr('Đã nhận tin nhắn của bạn.', 'Your message was received.')}</div>
+        <div className="card" role="status">{tr('Đã nhận tin nhắn của bạn.', 'Your message was received.')}</div>
       ) : (
         <form
-          className="card space-y-4 p-5"
+          className="card space-y-4"
           onSubmit={(e) => {
             e.preventDefault()
             send.mutate()

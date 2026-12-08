@@ -1,3 +1,4 @@
+import { NETWORK } from '@/lib/network'
 import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { ConnectKitButton } from 'connectkit'
@@ -117,7 +118,7 @@ export default function SignIn() {
             </ol>
 
             {step === 1 && (
-              <section className="card space-y-4 p-5">
+              <section className="card space-y-4">
                 <div>
                   <label className="label" htmlFor="phone">
                     {tr('Số điện thoại (định dạng quốc tế)', 'Phone number (international format)')}
@@ -126,7 +127,7 @@ export default function SignIn() {
                 </div>
                 {!sent ? (
                   <>
-                    <p className="flex items-start gap-2 rounded-xl border border-[#ecd49a] bg-[#fff4d6] p-3 text-xs text-[var(--warn)]">
+                    <p className="flex items-start gap-2 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3 text-xs text-[var(--warn)]">
                       <FlaskConical className="mt-0.5 size-4 shrink-0" />
                       <span>{tr('MOCK: mã OTP được cấp và điền tự động để thử nghiệm. Sau này sẽ thay bằng SMS thật.', 'MOCK: the OTP is issued and filled in automatically for testing. It will be replaced by real SMS later.')}</span>
                     </p>
@@ -137,7 +138,7 @@ export default function SignIn() {
                 ) : (
                   <>
                     {mockCode && (
-                      <div className="flex items-start gap-2 rounded-xl border border-[#ecd49a] bg-[#fff4d6] p-3 text-xs text-[var(--warn)]">
+                      <div className="flex items-start gap-2 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3 text-xs text-[var(--warn)]">
                         <FlaskConical className="mt-0.5 size-4 shrink-0" />
                         <div>
                           <div className="font-semibold">{tr('MÃ OTP MOCK (chỉ môi trường phát triển)', 'MOCK OTP CODE (development only)')}</div>
@@ -166,10 +167,10 @@ export default function SignIn() {
             )}
 
             {step === 2 && (
-              <section className="card space-y-4 p-5">
+              <section className="card space-y-4">
                 {me?.accountStatus && me.accountStatus !== 'active' && (
-                  <p className="rounded-xl bg-[#fde8ec] p-3 text-xs text-[var(--danger)]">
-                    {tr('Tài khoản này bị hạn chế: không thể tạo hoặc tham gia giao dịch mới, nhưng vẫn có thể xem và claim tiền của mình.', 'This account is restricted: it cannot start or join new trades, but you can still view and claim your own funds.')}
+                  <p className="rounded-xl bg-[var(--danger-bg)] p-3 text-xs text-[var(--danger)]">
+                    {tr('Tài khoản này bị hạn chế: không thể tạo hoặc tham gia giao dịch mới, nhưng vẫn có thể xem và nhận tiền tiền của mình.', 'This account is restricted: it cannot start or join new trades, but you can still view and claim your own funds.')}
                   </p>
                 )}
                 <p className="text-sm text-[var(--ink-2)]">
@@ -191,7 +192,7 @@ export default function SignIn() {
                   </button>
                 )}
                 <button type="button" className="btn btn-primary w-full" onClick={() => void linkWallet()} disabled={busy || !isConnected}>
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : chainId !== CHAIN_ID && isConnected ? tr('Chuyển sang Arc Testnet và ký', 'Switch to Arc Testnet and sign') : tr('Ký để liên kết ví', 'Sign to link wallet')}
+                  {busy ? <Loader2 className="size-4 animate-spin" /> : chainId !== CHAIN_ID && isConnected ? tr(`Chuyển sang ${NETWORK.name} và ký`, `Switch to ${NETWORK.name} and sign`) : tr('Ký để liên kết ví', 'Sign to link wallet')}
                 </button>
                 <p className="text-xs text-[var(--muted)]">
                   {tr('Cần USDC testnet để trả gas và nạp tiền: dùng nút "Get test USDC" ở thanh bên của Arc Studio.', 'You need testnet USDC for gas and funding: use the "Get test USDC" button in the Arc Studio sidebar.')}

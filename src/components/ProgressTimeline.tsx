@@ -25,14 +25,14 @@ export function ProgressTimeline({ priceUnits, activatedAt, handoverDeadline, lo
   const illustrative = (priceUnits * BigInt(Math.floor(progress * 1_000_000))) / 1_000_000n
   const remaining = handoverDeadline - now
   return (
-    <section className="card space-y-4 p-5" aria-label={tr('Tiến độ thời gian', 'Time progress')}>
+    <section className="card space-y-4" aria-label={tr('Tiến độ thời gian', 'Time progress')}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="label !mb-0.5">{tr('100% giá đã được ký quỹ', '100% of the price is escrowed')}</div>
           <div className="text-sm text-[var(--muted)]">{tr('Có thể rút trước khi xác nhận: 0 USDC', 'Withdrawable before confirmation: 0 USDC')}</div>
         </div>
         {locked && (
-          <span className="chip !bg-[#fde8ec] !text-[var(--danger)]">
+          <span className="chip !bg-[var(--danger-bg)] !text-[var(--danger)]">
             <Lock className="size-3" /> {lockedLabel ?? tr('Đã khóa', 'Locked')}
           </span>
         )}
@@ -58,7 +58,7 @@ export function ProgressTimeline({ priceUnits, activatedAt, handoverDeadline, lo
       <p className="rounded-xl bg-[var(--surface-muted)] p-3 text-xs leading-relaxed text-[var(--muted)]">
         {tr('Giá trị minh họa theo thời gian', 'Illustrative time equivalent')}: <span className="tabular-nums font-semibold text-[var(--ink-2)]">{usdcWithCommas(illustrative)} USDC</span>.{' '}
         {tr(
-          'Đây không phải số tiền đã trả, đã vest hay có thể rút. Seller chỉ nhận tiền khi cả hai bên xác nhận hoàn tất hoặc có thỏa thuận chung.',
+          'Đây không phải số tiền đã trả, đã vest hay có thể rút. Người bán chỉ nhận tiền khi cả hai bên xác nhận hoàn tất hoặc có thỏa thuận chung.',
           'This is not paid, vested or withdrawable. The Seller is paid only on dual completion or a mutual settlement.',
         )}
       </p>

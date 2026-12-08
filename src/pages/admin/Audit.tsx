@@ -18,7 +18,7 @@ export default function AdminAudit() {
   return (
     <div className="space-y-5">
       <h1 className="display text-3xl font-bold">{tr('Nhật ký', 'Audit log')}</h1>
-      <section className="card p-5">
+      <section className="card">
         <h2 className="display text-lg font-bold">{tr('Sự kiện phán quyết và vai trò (từ chuỗi)', 'Ruling and role events (onchain)')}</h2>
         {events.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{tr('Chưa có sự kiện nào.', 'No events yet.')}</p>
@@ -33,7 +33,7 @@ export default function AdminAudit() {
           </ul>
         )}
       </section>
-      <section className="card p-5">
+      <section className="card">
         <h2 className="display text-lg font-bold">{tr('Hành động quản trị trên tài khoản (từ máy chủ)', 'Admin account actions (server)')}</h2>
         {actions.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted)]">{tr('Chưa có hành động nào.', 'No actions yet.')}</p>

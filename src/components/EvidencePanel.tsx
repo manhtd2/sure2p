@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useWriteContract } from 'wagmi'
@@ -80,7 +81,7 @@ export function EvidencePanel({ publicId, onChainId, canUpload, canAnchor }: Pro
   }
 
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-4">
       <div>
         <h2 className="display flex items-center gap-2 text-lg font-semibold">
           <Paperclip className="size-4" /> {tr('Bằng chứng', 'Evidence')}
@@ -130,14 +131,14 @@ export function EvidencePanel({ publicId, onChainId, canUpload, canAnchor }: Pro
                 >
                   <FileText className="size-4" /> {f.filename}
                 </a>
-                <span className="chip">{f.uploadedBy === 'buyer' ? 'Buyer' : 'Seller'}</span>
+                <span className="chip">{roleLabel(f.uploadedBy, tr)}</span>
               </div>
               <div className="text-xs text-[var(--muted)]">
                 {sizeLabel(f.size)} · {formatDateTime(f.createdAt, lang)}
               </div>
               {f.note && <p className="whitespace-pre-wrap break-words text-[var(--ink-2)]">{f.note}</p>}
               {f.scan?.verdict === 'warn' && (
-                <p className="rounded-lg bg-[#fff4d6] p-2 text-xs text-[var(--warn)]">{tr('Cảnh báo từ kiểm tra cơ bản', 'Basic check warning')}: {f.scan.reasons.join('; ')}</p>
+                <p className="rounded-lg bg-[var(--warn-bg)] p-2 text-xs text-[var(--warn)]">{tr('Cảnh báo từ kiểm tra cơ bản', 'Basic check warning')}: {f.scan.reasons.join('; ')}</p>
               )}
               <div className="mono break-all text-[10px] text-[var(--subtle)]">sha256 {f.sha256}</div>
               {f.anchored ? (

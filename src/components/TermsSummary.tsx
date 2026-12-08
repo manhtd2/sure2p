@@ -24,7 +24,7 @@ export function TermsSummary({
     [tr('Tiêu chí nghiệm thu', 'Acceptance criteria'), terms.acceptanceCriteria],
     [tr('Kênh giao hàng', 'Delivery channel'), terms.deliveryChannel],
     [tr('Hạn bàn giao', 'Handover deadline'), formatDateTime(terms.handoverDeadline, lang)],
-    [tr('Buyer phản hồi trong', 'Buyer responds within'), hours(terms.buyerResponseSeconds)],
+    [tr('Người mua phản hồi trong', 'Buyer responds within'), hours(terms.buyerResponseSeconds)],
     [tr('Thời gian kiểm tra', 'Inspection window'), hours(terms.inspectionSeconds)],
     [tr('Giá', 'Price'), `${usdcWithCommas(terms.priceUnits)} USDC`],
   ]
@@ -38,7 +38,7 @@ export function TermsSummary({
       ))}
       {(terms.attachments?.length ?? 0) > 0 && (
         <div className="sm:col-span-2">
-          <dt className="label !mb-1">{tr('Tài liệu mô tả hàng của Buyer', "Buyer's description files")}</dt>
+          <dt className="label !mb-1">{tr('Tài liệu mô tả hàng của người mua', "Buyer's description files")}</dt>
           <dd><AttachmentList files={terms.attachments!} href={attachmentHref} lock={lock} missing={missingAttachments} /></dd>
         </div>
       )}
@@ -64,7 +64,7 @@ export function AgreementDiff({ previous, current }: { previous: DealTerms; curr
     deliveryChannel: tr('Kênh giao hàng', 'Delivery channel'),
     priceUnits: tr('Giá', 'Price'),
     handoverDeadline: tr('Hạn bàn giao', 'Handover deadline'),
-    buyerResponseSeconds: tr('Buyer phản hồi', 'Buyer response'),
+    buyerResponseSeconds: tr('Người mua phản hồi', 'Buyer response'),
     inspectionSeconds: tr('Thời gian kiểm tra', 'Inspection window'),
     attachments: tr('Tài liệu mô tả', 'Description files'),
   }
@@ -79,7 +79,7 @@ export function AgreementDiff({ previous, current }: { previous: DealTerms; curr
   return (
     <ul className="space-y-2 text-sm">
       {changed.map((k) => (
-        <li key={k} className="rounded-xl bg-[#fff4d6]/70 p-3">
+        <li key={k} className="rounded-xl bg-[var(--warn-bg)]/70 p-3">
           <div className="label !mb-1">{labels[k]}</div>
           <div className="text-[var(--subtle)] line-through decoration-[var(--subtle)]/60">{fmt(k, previous)}</div>
           <div className="font-medium text-[var(--ink)]">{fmt(k, current)}</div>

@@ -39,7 +39,7 @@ export default function HowItWorks() {
 
       <ol className="space-y-3">
         {steps.map(([vi, en, bodyVi, bodyEn], i) => (
-          <li key={vi} className="card flex gap-4 p-4">
+          <li key={vi} className="card flex gap-4">
             <span className="display flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] font-bold text-white">{i + 1}</span>
             <div>
               <h2 className="font-semibold">{tr(vi, en)}</h2>
@@ -49,7 +49,7 @@ export default function HowItWorks() {
         ))}
       </ol>
 
-      <section className="card p-5" aria-labelledby="calc">
+      <section className="card" aria-labelledby="calc">
         <h2 id="calc" className="display text-lg font-bold">{tr('Thử với giá của bạn', 'Try your own price')}</h2>
         <label className="label mt-3" htmlFor="price">{tr('Giá hàng (USDC)', 'Goods price (USDC)')}</label>
         <input id="price" className="field max-w-xs" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />

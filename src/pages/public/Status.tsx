@@ -42,7 +42,7 @@ export default function Status() {
           {tr('Mỗi dòng là một đầu dò thật chạy lúc bạn mở trang. Chưa có giám sát liên tục, nên không có lịch sử thời gian hoạt động và không có chỉ báo xanh giả.', 'Each row is a real probe run when you open the page. There is no continuous monitoring yet, so no uptime history and no fake green lights.')}
         </p>
       </header>
-      {q.isError && <div className="card p-4 text-sm text-[var(--danger)]" role="alert">{tr('Không gọi được máy chủ. Mọi trạng thái là Chưa rõ.', 'Server unreachable. Everything is Unknown.')}</div>}
+      {q.isError && <div className="card text-sm text-[var(--danger)]" role="alert">{tr('Không gọi được máy chủ. Mọi trạng thái là Chưa rõ.', 'Server unreachable. Everything is Unknown.')}</div>}
       <div className="card divide-y divide-[var(--border)]">
         {(q.data?.components ?? []).map((c) => {
           const I = Icon(c.state)

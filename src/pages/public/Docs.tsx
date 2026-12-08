@@ -57,7 +57,7 @@ export default function Docs() {
           </p>
         )}
         {hits ? (
-          <div className="card p-5">
+          <div className="card">
             <h1 className="display text-xl font-bold">{tr('Kết quả tìm kiếm', 'Search results')}</h1>
             {hits.length === 0 ? (
               <p className="mt-3 text-sm text-[var(--muted)]">{tr('Không có bài nào khớp.', 'No articles match.')}</p>
@@ -77,7 +77,7 @@ export default function Docs() {
         ) : doc ? (
           <Article path={path} />
         ) : (
-          <div className="card p-6">
+          <div className="card">
             <h1 className="display text-xl font-bold">{tr('Không tìm thấy bài tài liệu', 'Article not found')}</h1>
             <Link to="/docs" className="mt-3 inline-block font-semibold text-[var(--accent-hover)] underline">{tr('Về trang tài liệu', 'Back to docs')}</Link>
           </div>
@@ -95,7 +95,7 @@ function Article({ path }: { path: string }) {
   const toc = headings(L.blocks)
   const related = d.related.map(docByCode).filter((x): x is NonNullable<typeof x> => Boolean(x))
   return (
-    <article className="card p-6">
+    <article className="card">
       <p className="label">{(lang === 'en' ? GROUP_TITLES_EN : GROUP_TITLES)[d.group]} · {d.code}</p>
       <h1 className="display text-2xl font-bold">{L.title}</h1>
       <p className="mt-1 text-sm text-[var(--muted)]">{L.summary}</p>
@@ -134,7 +134,7 @@ export function DocsHome() {
   return (
     <div className="space-y-5">
       {home && <Article path="" />}
-      <div className="card p-5">
+      <div className="card">
         <h2 className="display text-lg font-bold">{tr('Tất cả bài tài liệu', 'All articles')}</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {DOCS.filter((d) => d.path !== '').map((d) => (

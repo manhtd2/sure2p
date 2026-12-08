@@ -72,7 +72,7 @@ export function DeliveryProofPanel({ publicId, canUpload, viewer, hideWhenEmpty 
   if (hideWhenEmpty && !canUpload && !list.isLoading && files.length === 0) return null
 
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-4">
       <div>
         <h2 className="display flex items-center gap-2 text-lg font-semibold">
           <PackageCheck className="size-4" /> {tr('Bằng chứng giao hàng của người bán', "Seller's proof of delivery")}
@@ -80,7 +80,7 @@ export function DeliveryProofPanel({ publicId, canUpload, viewer, hideWhenEmpty 
         <p className="mt-1 text-xs text-[var(--muted)]">
           {viewer === 'seller'
             ? tr(
-                'Sau khi bàn giao, hãy tải ảnh chụp màn hình, biên nhận hoặc mã vận đơn để Buyer xem. Đây chỉ là bằng chứng hỗ trợ: sure2p không chuyển hàng và không xác minh hàng.',
+                'Sau khi bàn giao, hãy tải ảnh chụp màn hình, biên nhận hoặc mã vận đơn để người mua xem. Đây chỉ là bằng chứng hỗ trợ: sure2p không chuyển hàng và không xác minh hàng.',
                 'After handing over, add a screenshot, receipt or tracking number for the Buyer to see. It is supporting evidence only: sure2p does not deliver or verify goods.',
               )
             : viewer === 'buyer'
@@ -133,7 +133,7 @@ export function DeliveryProofPanel({ publicId, canUpload, viewer, hideWhenEmpty 
               <div className="text-xs text-[var(--muted)]">{sizeLabel(f.size)} · {formatDateTime(f.createdAt, lang)}</div>
               {f.note && <p className="whitespace-pre-wrap break-words text-[var(--ink-2)]">{f.note}</p>}
               {f.scan?.verdict === 'warn' && (
-                <p className="rounded-lg bg-[#fff4d6] p-2 text-xs text-[var(--warn)]">{tr('Cảnh báo từ kiểm tra cơ bản', 'Basic check warning')}: {f.scan.reasons.join('; ')}</p>
+                <p className="rounded-lg bg-[var(--warn-bg)] p-2 text-xs text-[var(--warn)]">{tr('Cảnh báo từ kiểm tra cơ bản', 'Basic check warning')}: {f.scan.reasons.join('; ')}</p>
               )}
               <p className="mono break-all text-[11px] text-[var(--subtle)]">sha256 {f.sha256}</p>
             </li>

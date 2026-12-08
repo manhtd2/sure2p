@@ -19,7 +19,7 @@ export default function AdminSettings() {
   return (
     <div className="space-y-5">
       <h1 className="display text-3xl font-bold">{tr('Cài đặt', 'Settings')}</h1>
-      <section className="card space-y-2 p-5 text-sm">
+      <section className="card space-y-2 text-sm">
         <h2 className="display text-lg font-bold">{tr('Vai trò trên chuỗi (chỉ đọc)', 'Onchain roles (read only)')}</h2>
         {r ? (
           <ul className="space-y-1">
@@ -34,12 +34,12 @@ export default function AdminSettings() {
           <p className="text-[var(--muted)]">{tr('Chưa rõ: không đọc được chuỗi.', 'Unknown: the chain could not be read.')}</p>
         )}
         {r?.penaltyEqualsOwner && (
-          <p className="rounded-xl bg-[#fff4d6] p-3 text-[var(--warn)]">
+          <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-[var(--warn)]">
             {tr('Ví owner trùng ví phạt. Đây là ngoại lệ có chủ đích, đã ghi trong tài liệu quyết định.', 'The owner equals the penalty wallet. This is a deliberate exception recorded in the decisions log.')}
           </p>
         )}
       </section>
-      <section className="card space-y-2 p-5 text-sm text-[var(--ink-2)]">
+      <section className="card space-y-2 text-sm text-[var(--ink-2)]">
         <h2 className="display text-lg font-bold">{tr('Cách đổi vai trò', 'How to change a role')}</h2>
         <p>{tr('Owner gọi setArbiter hoặc setAppealReviewer từ ví của owner, bên ngoài màn hình này. Owner không thể phán quyết hay chuyển tiền. Chuyển quyền owner qua hai bước (transferOwnership rồi acceptOwnership), có thể sang ví Safe nhiều chữ ký.', 'The owner calls setArbiter or setAppealReviewer from the owner wallet, outside this screen. The owner cannot rule or move funds. Ownership moves in two steps (transferOwnership then acceptOwnership) and may go to a multisig Safe.')}</p>
         <p>{tr('Quản trị bảo mật (cấm tài khoản mở giao dịch mới) là ví owner của hợp đồng. Lệnh cấm chỉ nằm trong ứng dụng và không được ghi vào sổ đăng ký trên chuỗi: vai trò bảo mật của sổ đăng ký đang do một ví chung của nền tảng giữ.', 'The security admin (bans an account from new deals) is the contract owner wallet. A ban lives only in the app and is not written to the onchain registry: the registry security role is held by a shared platform wallet.')}</p>

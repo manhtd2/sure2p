@@ -1,3 +1,4 @@
+import { NETWORK } from '@/lib/network'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDisconnect } from 'wagmi'
@@ -30,7 +31,7 @@ export default function Account() {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="display text-2xl font-bold">{tr('Tài khoản', 'Account')}</h1>
 
-      <section className="card space-y-3 p-5">
+      <section className="card space-y-3">
         <div>
           <p className="label">{tr('Số điện thoại', 'Phone')}</p>
           <p className="mono">{me?.phoneMasked ?? tr('Không hiển thị', 'Not shown')}</p>
@@ -51,7 +52,7 @@ export default function Account() {
         </div>
       </section>
 
-      <section className="card space-y-3 p-5">
+      <section className="card space-y-3">
         <div>
           <p className="label">{tr('Ví đang ký', 'Signing wallet')}</p>
           {me?.wallet ? (
@@ -70,11 +71,11 @@ export default function Account() {
           )}
         </p>
         <p className="text-xs text-[var(--muted)]">
-          {tr('Mạng', 'Network')}: Arc Testnet ({me?.chainId ?? 5042002})
+          {tr('Mạng', 'Network')}: {NETWORK.name} ({me?.chainId ?? NETWORK.id})
         </p>
       </section>
 
-      <section className="card space-y-3 p-5">
+      <section className="card space-y-3">
         <div>
           <p className="label">{tr('Ngôn ngữ', 'Language')}</p>
           <div className="flex gap-2">

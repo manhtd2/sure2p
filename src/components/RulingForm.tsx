@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useMemo, useState } from 'react'
 import { useWriteContract } from 'wagmi'
 import { concatHex, keccak256, toBytes } from 'viem'
@@ -76,7 +77,7 @@ export function RulingForm({ view, kind, onDone }: Props) {
     : null
 
   const side = (
-    name: 'Buyer' | 'Seller',
+    name: 'buyer' | 'seller',
     deposit: bigint,
     fault: boolean,
     setFault: (v: boolean) => void,
@@ -87,7 +88,7 @@ export function RulingForm({ view, kind, onDone }: Props) {
     ok: boolean,
   ) => (
     <fieldset className="inner space-y-2 p-3">
-      <legend className="label px-1">{name} · {tr('cọc', 'deposit')} {usdc(deposit)} USDC</legend>
+      <legend className="label px-1">{roleLabel(name, tr)} · {tr('cọc', 'deposit')} {usdc(deposit)} USDC</legend>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={fault} onChange={(e) => { setFault(e.target.checked); if (!e.target.checked) { setFraud(false); setKeep('') } }} />
         {tr('Bên này có lỗi', 'This side is at fault')}
@@ -114,26 +115,26 @@ export function RulingForm({ view, kind, onDone }: Props) {
   )
 
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-4">
       <h2 className="display text-lg font-semibold">{kind === 'prelim' ? tr('Ra phán quyết sơ bộ', 'Issue a preliminary ruling') : tr('Ra phán quyết cuối cùng', 'Issue the final ruling')}</h2>
-      {view.isParty && <p className="rounded-xl bg-[#fde8ec] p-3 text-sm text-[var(--danger)]" role="alert">{tr('Ví này là một bên của giao dịch nên hợp đồng sẽ từ chối phán quyết.', 'This wallet is a party of the deal, so the contract will reject the ruling.')}</p>}
+      {view.isParty && <p className="rounded-xl bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)]" role="alert">{tr('Ví này là một bên của giao dịch nên hợp đồng sẽ từ chối phán quyết.', 'This wallet is a party of the deal, so the contract will reject the ruling.')}</p>}
       <label className="block space-y-1 text-sm">
-        <span className="label">{tr(`Hoàn lại cho Buyer từ giá (0 đến ${usdc(price)} USDC)`, `Refund to Buyer from the price (0 to ${usdc(price)} USDC)`)}</span>
+        <span className="label">{tr(`Hoàn lại cho người mua từ giá (0 đến ${usdc(price)} USDC)`, `Refund to Buyer from the price (0 to ${usdc(price)} USDC)`)}</span>
         <input className="field max-w-xs" inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} />
         {!refundOk && <span className="text-xs text-[var(--danger)]">{tr('Số tiền không hợp lệ.', 'Invalid amount.')}</span>}
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        {side('Buyer', buyerDep, buyerFault, setBuyerFault, buyerFraud, setBuyerFraud, buyerKeep, setBuyerKeep, buyerOk)}
-        {side('Seller', sellerDep, sellerFault, setSellerFault, sellerFraud, setSellerFraud, sellerKeep, setSellerKeep, sellerOk)}
+        {side('buyer', buyerDep, buyerFault, setBuyerFault, buyerFraud, setBuyerFraud, buyerKeep, setBuyerKeep, buyerOk)}
+        {side('seller', sellerDep, sellerFault, setSellerFault, sellerFraud, setSellerFraud, sellerKeep, setSellerKeep, sellerOk)}
       </div>
       {preview && (
         <p className="inner p-3 text-sm" role="status">
-          {tr('Kết quả', 'Result')}: Buyer <strong className="tabular-nums">{usdcWithCommas(preview.buyer)}</strong>, Seller <strong className="tabular-nums">{usdcWithCommas(preview.seller)}</strong>, {tr('ví phạt', 'penalty wallet')} <strong className="tabular-nums">{usdcWithCommas(preview.penalty)}</strong> USDC
+          {tr('Kết quả', 'Result')}: {roleLabel('buyer', tr, true)} <strong className="tabular-nums">{usdcWithCommas(preview.buyer)}</strong>, {roleLabel('seller', tr, true)} <strong className="tabular-nums">{usdcWithCommas(preview.seller)}</strong>, {tr('ví phạt', 'penalty wallet')} <strong className="tabular-nums">{usdcWithCommas(preview.penalty)}</strong> USDC
           {' '}({tr('tổng', 'total')} {usdcWithCommas(preview.buyer + preview.seller + preview.penalty)} = {tr('giá', 'price')} + {tr('hai khoản cọc', 'both deposits')})
         </p>
       )}
       {(buyerFraud || sellerFraud) && (
-        <p className="rounded-xl bg-[#fff4d6] p-3 text-sm text-[var(--warn)]">
+        <p className="rounded-xl bg-[var(--warn-bg)] p-3 text-sm text-[var(--warn)]">
           {kind === 'prelim'
             ? tr('Cờ gian lận trong phán quyết sơ bộ hiện cho hai bên thấy và chỉ được tính là đã xác nhận khi phán quyết trở thành cuối cùng.', 'A fraud flag in a preliminary ruling is visible to both sides and only counts as confirmed once the ruling becomes final.')
             : tr('Phán quyết cuối cùng với cờ gian lận cho phép người quản trị bảo mật cấm tài khoản mở giao dịch mới.', 'A final ruling with a fraud flag lets the security admin ban the account from opening new deals.')}

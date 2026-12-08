@@ -68,7 +68,7 @@ export default function Trust() {
         </p>
       </header>
 
-      <div className="card p-4 text-sm" role="status">
+      <div className="card text-sm" role="status">
         {q.isLoading && tr('Đang đọc chuỗi...', 'Reading the chain...')}
         {q.isError && <Status tone="unknown">{tr('Không gọi được máy chủ: toàn bộ số liệu là Chưa rõ.', 'Server unreachable: every figure below is Unknown.')}</Status>}
         {d && readOk && d.snapshot.blockNumber && (
@@ -80,7 +80,7 @@ export default function Trust() {
         {d && !readOk && <Status tone="unknown">{tr('Không đọc được chuỗi lúc này: các số liệu trên chuỗi là Chưa rõ.', 'Chain read failed: onchain figures are Unknown.')}</Status>}
       </div>
 
-      <section className="card overflow-x-auto p-5">
+      <section className="card overflow-x-auto">
         <h2 className="display text-lg font-bold">{tr('Sự thật tài chính kiểm chứng được', 'Machine-verifiable facts')}</h2>
         <table className="mt-3 w-full min-w-[640px]">
           <thead>
@@ -170,7 +170,7 @@ export default function Trust() {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="card p-5">
+        <div className="card">
           <h2 className="display text-lg font-bold">{tr('Phán đoán của con người', 'Human judgement')}</h2>
           <p className="mt-2 text-sm text-[var(--ink-2)]">
             {tr(
@@ -179,7 +179,7 @@ export default function Trust() {
             )}
           </p>
         </div>
-        <div className="card p-5">
+        <div className="card">
           <h2 className="display text-lg font-bold">{tr('Tự kiểm chứng trong 5 bước', 'Verify it yourself in 5 steps')}</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--ink-2)]">
             <li>{tr('Sao chép địa chỉ hợp đồng ở bảng trên.', 'Copy the contract address above.')}</li>

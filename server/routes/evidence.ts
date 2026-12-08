@@ -63,12 +63,13 @@ async function loadEscrowRow(publicId: string): Promise<EscrowRow> {
   return row
 }
 
-async function handoverDeclaredOnchain(onChainId: string): Promise<boolean> {
+/** The live escrow struct. The indexer can lag a few seconds behind the chain, so gates that must not be wrong ask the chain. */
+async function liveEscrow(onChainId: string): Promise<{ state: number; sellerHandoverDeclared: boolean } | null> {
   try {
-    const e = (await publicClient.readContract({ address: env.escrow, abi: escrowAbi, functionName: 'getEscrow', args: [BigInt(onChainId)] })) as { sellerHandoverDeclared: boolean }
-    return e.sellerHandoverDeclared === true
+    const e = (await publicClient.readContract({ address: env.escrow, abi: escrowAbi, functionName: 'getEscrow', args: [BigInt(onChainId)] })) as { state: number | bigint; sellerHandoverDeclared: boolean }
+    return { state: Number(e.state), sellerHandoverDeclared: e.sellerHandoverDeclared === true }
   } catch {
-    return false
+    return null
   }
 }
 
@@ -135,10 +136,14 @@ route('POST', '/transactions/:publicId/evidence', async (ctx) => {
   const kind = body.kind
   if (kind === 'delivery') {
     if (role !== 'seller') throw new HttpError(403, 'seller_only', 'Only the seller can add proof of delivery')
-    // The indexer can lag a few seconds behind the declaration, so ask the chain before saying no.
-    const declared = row.seller_declared_at !== null || (await handoverDeclaredOnchain(row.on_chain_id))
+    // The indexer can lag a few seconds behind the chain, so ask the chain before saying no.
+    const stageKnown = DELIVERY_STAGES.includes(row.stage)
+    const live = row.seller_declared_at === null || !stageKnown ? await liveEscrow(row.on_chain_id) : null
+    const declared = row.seller_declared_at !== null || live?.sellerHandoverDeclared === true
     if (!declared) throw new HttpError(409, 'handover_not_declared', 'Declare the handover first, then add proof of delivery')
-    if (!DELIVERY_STAGES.includes(row.stage)) throw new HttpError(409, 'delivery_closed', 'Proof of delivery can no longer be added to this deal')
+    // Onchain states 2 to 6 are Active, Overdue, Disputed, PreliminaryRuling and Appealed.
+    const stageOk = stageKnown || (live !== null && live.state >= 2 && live.state <= 6)
+    if (!stageOk) throw new HttpError(409, 'delivery_closed', 'Proof of delivery can no longer be added to this deal')
   } else if (!OPEN_CASE_STAGES.includes(row.stage)) {
     throw new HttpError(409, 'case_not_open', 'Evidence can only be added while the case is overdue, disputed or under ruling')
   }

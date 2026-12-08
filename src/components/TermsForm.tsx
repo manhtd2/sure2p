@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FileUp, Loader2, X } from 'lucide-react'
 import { useLang } from '@/i18n'
 import { parseUsdc } from '@/onchain-money'
@@ -18,6 +18,10 @@ interface Props {
   leading?: ReactNode
   /** Only the Buyer may attach description files. Without it, existing attachments are kept as they are. */
   canAttach?: boolean
+  /** Reports the parsed price so a page can show a live summary next to the form. */
+  onPriceUnits?: (units: bigint) => void
+  /** Hide the built-in split when the page already shows one. */
+  hideBreakdown?: boolean
 }
 
 function safeParseUsdc(value: string): bigint {
@@ -67,7 +71,7 @@ const FIELD_KEY: Record<string, string> = {
   inspectionSeconds: 'inspectH',
 }
 
-export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAttach = false }: Props) {
+export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAttach = false, onPriceUnits, hideBreakdown = false }: Props) {
   const { tr } = useLang()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
@@ -86,6 +90,9 @@ export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAt
 
   const priceUnits = useMemo(() => safeParseUsdc(price), [price])
   const priceInvalid = price.trim() !== '' && priceUnits === 0n
+  useEffect(() => {
+    onPriceUnits?.(priceUnits)
+  }, [priceUnits, onPriceUnits])
 
   function clearField(key: string) {
     setFieldErrors((prev) => {
@@ -173,6 +180,9 @@ export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAt
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4">
       {leading}
+      <fieldset className="inner space-y-4 !p-4 sm:!p-5">
+        <legend className="eyebrow !mb-0 px-1">1. {tr('Hàng hóa', 'Goods')}</legend>
+        <p className="-mt-2 text-xs text-[var(--muted)]">{tr('Tên, mô tả và số lượng hàng hóa hoặc dịch vụ.', 'Name, description and quantity of the goods or service.')}</p>
       <div>
         <label className="label" htmlFor="t-title">{tr('Tên hàng hóa hoặc dịch vụ', 'Goods or service title')}</label>
         <input id="t-title" className={fieldClass('title')} maxLength={120} minLength={3} required value={title} onChange={(e) => { setTitle(e.target.value); clearField('title') }} placeholder={tr('Ví dụ: Bộ file thiết kế logo', 'e.g. Logo design file set')} />
@@ -190,16 +200,6 @@ export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAt
           <input id="t-qty" className={fieldClass('quantity')} maxLength={40} required value={quantity} onChange={(e) => { setQuantity(e.target.value); clearField('quantity') }} />
           {err('quantity') && <p className="mt-1 text-xs text-[var(--danger)]">{err('quantity')}</p>}
         </div>
-        <div>
-          <label className="label" htmlFor="t-channel">{tr('Kênh giao hàng (mô tả)', 'Delivery channel (description)')}</label>
-          <input id="t-channel" className={fieldClass('channel')} maxLength={200} minLength={2} required value={channel} onChange={(e) => { setChannel(e.target.value); clearField('channel') }} placeholder={tr('Email, tin nhắn, tải xuống...', 'Email, message, download...')} />
-          {err('channel') && <p className="mt-1 text-xs text-[var(--danger)]">{err('channel')}</p>}
-        </div>
-      </div>
-      <div>
-        <label className="label" htmlFor="t-criteria">{tr('Tiêu chí chất lượng và nghiệm thu', 'Quality and acceptance criteria')}</label>
-        <textarea id="t-criteria" className={`${fieldClass('criteria')} min-h-20`} maxLength={1000} minLength={5} required value={criteria} onChange={(e) => { setCriteria(e.target.value); clearField('criteria') }} />
-        {err('criteria') && <p className="mt-1 text-xs text-[var(--danger)]">{err('criteria')}</p>}
       </div>
       {(canAttach || keptRefs.length > 0) && (
         <div className="space-y-2">
@@ -232,13 +232,38 @@ export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAt
           {fileError && <p className="text-xs text-[var(--danger)]" role="alert">{fileError}</p>}
         </div>
       )}
-      <div className="inner p-4">
+      </fieldset>
+      <fieldset className="inner space-y-4 !p-4 sm:!p-5">
+        <legend className="eyebrow !mb-0 px-1">2. {tr('Tiêu chí nghiệm thu', 'Acceptance criteria')}</legend>
+        <p className="-mt-2 text-xs text-[var(--muted)]">{tr('Thế nào là giao đạt yêu cầu. Người mua dựa vào đây để chấp nhận hoặc mở tranh chấp.', 'What counts as delivered correctly. The buyer accepts or disputes against this.')}</p>
+      <div>
+        <label className="label" htmlFor="t-criteria">{tr('Tiêu chí chất lượng và nghiệm thu', 'Quality and acceptance criteria')}</label>
+        <textarea id="t-criteria" className={`${fieldClass('criteria')} min-h-20`} maxLength={1000} minLength={5} required value={criteria} onChange={(e) => { setCriteria(e.target.value); clearField('criteria') }} />
+        {err('criteria') && <p className="mt-1 text-xs text-[var(--danger)]">{err('criteria')}</p>}
+      </div>
+      </fieldset>
+      <fieldset className="inner space-y-4 !p-4 sm:!p-5">
+        <legend className="eyebrow !mb-0 px-1">3. {tr('Kênh bàn giao', 'Handover channel')}</legend>
+        <p className="-mt-2 text-xs text-[var(--muted)]">{tr('Hàng được giao ngoài sure2p. Mô tả kênh hai bên đã thống nhất.', 'Goods are delivered outside sure2p. Describe the channel you both agreed on.')}</p>
+      <div>
+          <label className="label" htmlFor="t-channel">{tr('Kênh giao hàng (mô tả)', 'Delivery channel (description)')}</label>
+          <input id="t-channel" className={fieldClass('channel')} maxLength={200} minLength={2} required value={channel} onChange={(e) => { setChannel(e.target.value); clearField('channel') }} placeholder={tr('Email, tin nhắn, tải xuống...', 'Email, message, download...')} />
+          {err('channel') && <p className="mt-1 text-xs text-[var(--danger)]">{err('channel')}</p>}
+      </div>
+      </fieldset>
+      <fieldset className="inner space-y-4 !p-4 sm:!p-5">
+        <legend className="eyebrow !mb-0 px-1">4. {tr('Giá', 'Price')}</legend>
+        <p className="-mt-2 text-xs text-[var(--muted)]">{tr('Chỉ nhập giá hàng. Cọc 25% mỗi bên được tính tự động và hiện ở khung tóm tắt.', 'Enter the goods price only. The 25% deposit for each side is computed for you.')}</p>
         <label className="label" htmlFor="t-price">{tr('Giá thỏa thuận (USDC)', 'Agreed price (USDC)')}</label>
         <input id="t-price" className={`${fieldClass('price')} display !text-2xl font-bold tabular-nums`} inputMode="decimal" required value={price} onChange={(e) => { const v = e.target.value.replace(/[^0-9.]/g, ''); if (/^\d*\.?\d{0,6}$/.test(v)) setPrice(v); clearField('price') }} placeholder="0.00" />
         {priceInvalid && <p className="mt-1 text-xs text-[var(--danger)]">{tr('Nhập số hợp lệ, tối đa 6 chữ số thập phân.', 'Enter a valid number with at most 6 decimals.')}</p>}
         {err('price') && <p className="mt-1 text-xs text-[var(--danger)]">{err('price')}</p>}
-        <div className="mt-3"><AmountBreakdown priceUnits={priceUnits} /></div>
-      </div>
+        {!hideBreakdown && <div className="mt-3"><AmountBreakdown priceUnits={priceUnits} /></div>}
+      
+      </fieldset>
+      <fieldset className="inner space-y-4 !p-4 sm:!p-5">
+        <legend className="eyebrow !mb-0 px-1">5. {tr('Thời hạn', 'Deadlines')}</legend>
+        <p className="-mt-2 text-xs text-[var(--muted)]">{tr('Quá các mốc này giao dịch bị khóa, không tự động trả tiền.', 'Passing these deadlines locks the deal; it never pays out automatically.')}</p>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-1">
           <label className="label" htmlFor="t-deadline">{tr('Hạn bàn giao', 'Handover deadline')}</label>
@@ -246,7 +271,7 @@ export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAt
           {err('deadline') && <p className="mt-1 text-xs text-[var(--danger)]">{err('deadline')}</p>}
         </div>
         <div>
-          <label className="label" htmlFor="t-resp">{tr('Buyer phản hồi (giờ)', 'Buyer response (hours)')}</label>
+          <label className="label" htmlFor="t-resp">{tr('Người mua phản hồi (giờ)', 'Buyer response (hours)')}</label>
           <input id="t-resp" className={fieldClass('responseH')} tabular-nums inputMode="decimal" required value={responseH} onChange={(e) => { setResponseH(e.target.value.replace(/[^0-9.]/g, '')); clearField('responseH') }} />
           {err('responseH') && <p className="mt-1 text-xs text-[var(--danger)]">{err('responseH')}</p>}
         </div>
@@ -259,6 +284,7 @@ export function TermsForm({ initial, submitLabel, busy, onSubmit, leading, canAt
       <p className="text-xs text-[var(--subtle)]">
         {tr('Giờ hiển thị theo múi giờ của trình duyệt. Quá các mốc này giao dịch bị khóa, không tự động trả tiền.', "Times use your browser's timezone. Passing these deadlines locks the deal; it never pays out automatically.")}
       </p>
+      </fieldset>
       {error && <p className="text-sm text-[var(--danger)]" role="alert">{error}</p>}
       <button type="submit" className="btn btn-primary w-full" disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : submitLabel}

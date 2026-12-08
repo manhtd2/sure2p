@@ -1,3 +1,4 @@
+import { roleLabel } from '@/lib/roles'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, QrCode } from 'lucide-react'
@@ -100,7 +101,7 @@ export default function Join() {
           {tr('Dùng liên kết, mã hoặc QR bạn nhận được. Cả ba đều mở cùng một lời mời.', 'Use the link, code or QR you received. All three open the same invitation.')}
         </p>
       </div>
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-4">
         {needsSignIn ? (
           <div className="space-y-3">
             <p className="text-sm text-[var(--ink-2)]">
@@ -135,7 +136,7 @@ export default function Join() {
                   <div className="label">{tr('Lời mời', 'Invitation')}</div>
                   <div className="display text-lg font-semibold">{peek.title}</div>
                   <div className="flex justify-between"><span className="text-[var(--muted)]">{tr('Giá', 'Price')}</span><span className="tabular-nums font-semibold">{usdcWithCommas(peek.priceUnits)} USDC</span></div>
-                  <div className="flex justify-between"><span className="text-[var(--muted)]">{tr('Bạn sẽ là', 'You would be the')}</span><span className="font-semibold">{peek.yourRole === 'buyer' ? 'Buyer' : 'Seller'}</span></div>
+                  <div className="flex justify-between"><span className="text-[var(--muted)]">{tr('Bạn sẽ là', 'You would be the')}</span><span className="font-semibold">{roleLabel(peek.yourRole, tr)}</span></div>
                   <div className="flex justify-between"><span className="text-[var(--muted)]">{tr('Hết hạn', 'Expires')}</span><span>{formatDateTime(peek.expiresAt, lang)}</span></div>
                 </div>
                 <p className="text-xs text-[var(--muted)]">
