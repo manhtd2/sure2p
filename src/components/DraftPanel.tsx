@@ -24,8 +24,9 @@ import { AgreementDiff, TermsSummary } from './TermsSummary'
 import { DealHeader } from './room/DealHeader'
 import { MoneyCard } from './room/MoneyCard'
 import { TurnBanner } from './room/TurnBanner'
+import { CancelPanel } from './CancelPanel'
 import { DraftLabel } from './StageChip'
-import { draftTurn } from '@/lib/turn'
+import { cancelTurn, draftTurn } from '@/lib/turn'
 import { fundingBreakdown } from '@/shared/protocol'
 
 import { TermsForm } from './TermsForm'
@@ -148,7 +149,7 @@ export function DraftPanel({ draftId }: { draftId: string }) {
   const stepLabels = [tr('Mời', 'Invite'), tr('Đàm phán và ký', 'Negotiate and sign'), tr('Tạo ký quỹ', 'Create escrow')]
   const breakdown = fundingBreakdown(priceUnits)
   const otherSigned = mine === 'buyer' ? latest.sellerSigned : latest.buyerSigned
-  const turn = draftTurn({
+  const turn = cancelTurn({ tr, cancel: draft.cancel }) ?? draftTurn({
     tr,
     myRole: mine,
     isCreator: draft.isCreator,
@@ -215,20 +216,21 @@ export function DraftPanel({ draftId }: { draftId: string }) {
         />
       </div>
 
-      <TurnBanner turn={turn} />
+      {draft.cancelled && <CancelPanel scope="draft" refId={draft.id} myRole={mine} cancel={draft.cancel} cancelled canRequest={false} onChanged={() => void qc.invalidateQueries({ queryKey: ['draft', draftId] })} />}
+      {!draft.cancelled && <TurnBanner turn={turn} />}
 
-      <ol className="flex flex-wrap gap-2 text-xs font-semibold">
+      {!draft.cancelled && <ol className="flex flex-wrap gap-2 text-xs font-semibold">
         {stepLabels.map((label, i) => (
           <li key={label} className={`chip ${step === i + 1 ? '!bg-[var(--accent)] !text-white' : step > i + 1 ? '!bg-[var(--success-bg)] !text-[var(--success)]' : ''}`}>
             {step > i + 1 ? <CheckCircle2 className="size-3.5" /> : <span>{i + 1}</span>} {label}
           </li>
         ))}
-      </ol>
+      </ol>}
 
       <div className="space-y-5">
           {draft.isCreator && !draft.claimed && <InvitePanel draft={draft} />}
 
-          {draft.claimed && (
+          {draft.claimed && !draft.cancelled && (
             <section className="card space-y-4">
               <h2 className="display text-lg font-semibold">{tr('Ký thỏa thuận', 'Sign the agreement')}</h2>
               <ul className="space-y-2 text-sm">
@@ -290,7 +292,7 @@ export function DraftPanel({ draftId }: { draftId: string }) {
             </section>
           )}
 
-          {draft.claimed && !bothSigned && (
+          {draft.claimed && !bothSigned && !draft.cancelled && (
             <section className="card space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="display text-lg font-semibold">{tr('Đề xuất lại (counteroffer)', 'Counteroffer')}</h2>
@@ -316,6 +318,9 @@ export function DraftPanel({ draftId }: { draftId: string }) {
               {editing && <TermsForm initial={terms} canAttach={mine === 'buyer'} submitLabel={tr('Lưu phiên bản mới', 'Save new version')} busy={busy} onSubmit={(t, files) => void counter(t, files)} />}
               {draft.status !== 'submitted' && <DeleteDraftButton draftId={draft.id} onDeleted={() => void navigate('/transactions')} />}
             </section>
+          )}
+          {draft.claimed && !draft.cancelled && draft.status !== 'submitted' && draft.status !== 'escrow_created' && (
+            <CancelPanel scope="draft" refId={draft.id} myRole={mine} cancel={draft.cancel} cancelled={false} canRequest onChanged={() => void qc.invalidateQueries({ queryKey: ['draft', draftId] })} />
           )}
           {actionError && <p className="text-sm text-[var(--danger)]" role="alert">{actionError}</p>}
 

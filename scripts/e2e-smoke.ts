@@ -208,6 +208,86 @@ async function claimAll(label: string, a: PrivateKeyAccount, id: bigint) {
   record(`${label} wallet balance rose by about the credit`, after > before && owed - (after - before) < 100_000n, `credit=${owed} delta=${after - before}`)
 }
 
+/** Mutual cancellation checks. Needs the seller to hold USDC; the buyer only asks and answers. */
+async function cancelFlows(seller: Session, buyer: Session, stamp: string, finishedPublicId?: string) {
+  // ---------- Mutual cancellation ----------
+  type CancelState = { cancel: { status: string; requestedByRole: string; byMe: boolean } | null; cancelled: boolean }
+  const cancelTerms = {
+    title: `E2E cancel ${stamp}`,
+    description: 'Cancellation test.',
+    quantity: '1',
+    acceptanceCriteria: 'Files open and match the description.',
+    deliveryChannel: 'Email',
+    priceUnits: '1000000',
+    handoverDeadline: Math.floor(Date.now() / 1000) + 3 * 86400,
+    buyerResponseSeconds: 72 * 3600,
+    inspectionSeconds: 72 * 3600,
+  }
+  const joinedDraft = async () => {
+    const { id } = await seller.call<{ id: string }>('POST', '/drafts', { role: 'seller', terms: cancelTerms })
+    const inv = await seller.call<{ token: string }>('POST', `/drafts/${id}?action=invitations`, {})
+    await buyer.call('POST', '/invitations/claim', { token: inv.token })
+    return id
+  }
+  const lonely = (await seller.call<{ id: string }>('POST', '/drafts', { role: 'seller', terms: cancelTerms })).id
+  await seller.call('POST', `/drafts/${lonely}?action=cancel`, { op: 'request' }, 409)
+  record('cancel request refused while nobody has joined (delete the draft instead)', true)
+
+  const d1 = await joinedDraft()
+  const req = await buyer.call<CancelState>('POST', `/drafts/${d1}?action=cancel`, { op: 'request', reason: 'Changed my mind' })
+  record('draft: buyer request is pending and marked as theirs', req.cancel?.status === 'pending' && req.cancel.byMe && !req.cancelled)
+  const seen = await seller.call<{ cancel: CancelState['cancel'] }>('GET', `/drafts/${d1}`)
+  record('draft: seller sees the request and it is not theirs', seen.cancel?.status === 'pending' && seen.cancel.byMe === false && seen.cancel.requestedByRole === 'buyer')
+  await buyer.call('POST', `/drafts/${d1}?action=cancel`, { op: 'accept' }, 409)
+  await buyer.call('POST', `/drafts/${d1}?action=cancel`, { op: 'request' }, 409)
+  record('draft: requester cannot accept their own request or file a second one', true)
+  const notes = await seller.call<{ items: { kind: string }[]; todos: { kind: string }[] }>('GET', '/notifications')
+  record('draft: seller gets a notification and a to-do to answer', notes.items.some((i) => i.kind === 'cancel_requested') && notes.todos.some((t) => t.kind === 'respond_cancel'))
+  const acc = await seller.call<CancelState>('POST', `/drafts/${d1}?action=cancel`, { op: 'accept' })
+  record('draft: accepting cancels the deal for both', acc.cancelled && acc.cancel?.status === 'accepted')
+  const bView = await buyer.call<{ status: string; cancelled: boolean }>('GET', `/drafts/${d1}`)
+  record('draft: buyer view shows status cancelled', bView.status === 'cancelled' && bView.cancelled)
+  await buyer.call('POST', `/drafts/${d1}?action=counteroffer`, { terms: { ...cancelTerms, title: 'x' } }, 409)
+  record('draft: a cancelled draft cannot be edited or signed any more (409)', true)
+  const list = await seller.call<{ items: { ref: string; status: string }[] }>('GET', '/transactions')
+  record('draft: the list reports it as cancelled', list.items.find((i) => i.ref === d1)?.status === 'cancelled')
+
+  const d2 = await joinedDraft()
+  await seller.call('POST', `/drafts/${d2}?action=cancel`, { op: 'request' })
+  const dec = await buyer.call<CancelState>('POST', `/drafts/${d2}?action=cancel`, { op: 'decline' })
+  record('draft: declining keeps the deal alive', dec.cancel?.status === 'declined' && !dec.cancelled)
+  await buyer.call('POST', `/drafts/${d2}?action=cancel`, { op: 'request' })
+  await seller.call('POST', `/drafts/${d2}?action=cancel`, { op: 'withdraw' }, 409)
+  const wd = await buyer.call<CancelState>('POST', `/drafts/${d2}?action=cancel`, { op: 'withdraw' })
+  record('draft: only the requester can withdraw, and then the deal stays alive', wd.cancel?.status === 'withdrawn' && !wd.cancelled)
+
+  // Escrow in its funding window, one side already funded.
+  const t3 = await negotiateAndCreate(seller, buyer, 1_000_000n, `E2E cancel funded ${stamp}`)
+  await send(seller.account, 'seller approves the exact amount (cancel test)', () => wallet(seller.account).writeContract({ address: USDC, abi: erc20Abi, functionName: 'approve', args: [ESCROW, t3.agreement.sellerDeposit] }))
+  await send(seller.account, 'fundSeller (cancel test, buyer has not funded)', () => wallet(seller.account).writeContract({ address: ESCROW, abi: escrowAbi, functionName: 'fundSeller', args: [t3.id] }))
+  await waitFor('seller funded flag indexed', async () => ((await seller.call<{ sellerFunded: boolean }>('GET', `/transactions/${t3.publicId}`)).sellerFunded ? true : null))
+  const eReq = await buyer.call<CancelState>('POST', `/transactions/${t3.publicId}/cancel`, { op: 'request', reason: 'Not needed any more' })
+  record('escrow: buyer asks to cancel while only the seller has funded', eReq.cancel?.status === 'pending' && eReq.cancel.byMe)
+  const sNotes = await seller.call<{ items: { kind: string }[]; todos: { kind: string }[] }>('GET', '/notifications')
+  record('escrow: seller is asked to answer', sNotes.todos.some((t) => t.kind === 'respond_cancel') && sNotes.items.some((i) => i.kind === 'cancel_requested'))
+  const eAcc = await seller.call<CancelState>('POST', `/transactions/${t3.publicId}/cancel`, { op: 'accept' })
+  record('escrow: seller accepts and the deal is cancelled', eAcc.cancelled)
+  const eView = await seller.call<{ cancelled: boolean; stage: string }>('GET', `/transactions/${t3.publicId}`)
+  record('escrow: view reports cancelled while the contract is still in Funding', eView.cancelled && eView.stage === 'funding')
+  const eChain = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'getEscrow', args: [t3.id] })
+  record('escrow: nothing moved onchain (state Funding, seller funds wait for the deadline refund)', Number(eChain.state) === 1 && eChain.sellerFunded && !eChain.buyerFunded)
+  const refundNotes = await seller.call<{ todos: { kind: string }[] }>('GET', '/notifications')
+  record('escrow: funded seller is told the refund comes after the funding deadline', refundNotes.todos.some((t) => t.kind === 'cancelled_refund'))
+  await buyer.call('POST', `/transactions/${t3.publicId}/cancel`, { op: 'request' }, 409)
+  record('escrow: a cancelled deal cannot be cancelled again (409)', true)
+  if (finishedPublicId) {
+    await buyer.call('POST', `/transactions/${finishedPublicId}/cancel`, { op: 'request' }, 409)
+    record('escrow: a deal that already started or finished cannot be cancelled (409)', true)
+  }
+  const prep = await buyer.call<{ error?: string }>('POST', '/actions?op=prepare', { tool: 'prepareFunding', input: { publicId: t3.publicId } }, 409)
+  record('assistant: funding a cancelled deal is refused', prep !== undefined)
+}
+
 async function main() {
   const mode = process.argv[2]
   if (mode === 'init') {
@@ -230,6 +310,12 @@ async function main() {
   const outsider = new Session('outsider', outsiderAccount, phoneFor(outsiderAccount))
   await Promise.all([seller.login(), buyer.login(), outsider.login()])
   record('phone OTP (mock) and wallet sign-in for 3 accounts', true)
+
+  if (process.env.E2E_ONLY === 'cancel') {
+    await cancelFlows(seller, buyer, stamp)
+    console.log(`\n${results.filter((r) => r.ok).length}/${results.length} checks passed`)
+    return
+  }
 
   // ---------- Trade 1: early dual-confirmation completion ----------
   const price = 1_000_000n
@@ -342,6 +428,8 @@ async function main() {
   record('settlement: buyer 0.1 + 0.25 deposit, seller 0.9 + 0.25 deposit', bCredit === 350_000n && sCredit === 1_150_000n)
   await claimAll('seller', seller.account, t2.id)
   await claimAll('buyer', buyer.account, t2.id)
+
+  await cancelFlows(seller, buyer, stamp, t2.publicId)
 
   const health = await fetch(`${API}/health`).then((r) => r.json() as Promise<{ indexer: { reconciliation: { ok: boolean } } }>)
   record('balance reconciliation ok after both trades', health.indexer.reconciliation.ok)

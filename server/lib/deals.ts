@@ -1,3 +1,4 @@
+import { cancelFields } from './cancel.js'
 import { getAddress, type Address, type Hex } from 'viem'
 import { dbAll, dbGet, dbRun, nowSec } from '../db.js'
 import { env } from '../env.js'
@@ -171,6 +172,7 @@ export async function escrowForDraft(draft: DraftRow): Promise<{ public_id: stri
 export async function draftView(draft: DraftRow, accountId: string) {
   const versions = await listVersions(draft.id)
   const mine = draft.creator_account === accountId ? draft.creator_role : draft.creator_role === 'buyer' ? 'seller' : 'buyer'
+  const cancel = await cancelFields('draft', draft.id, mine)
   const isCreator = draft.creator_account === accountId
   const invitation = isCreator
     ? await dbGet<{ id: string; expires_at: number; revoked: number; claimed: number }>(
@@ -186,7 +188,9 @@ export async function draftView(draft: DraftRow, accountId: string) {
     id: draft.id,
     /** Hashes of files the latest version references but whose bytes are not uploaded yet. Signing is blocked until empty. */
     missingAttachments: missing.map((m) => m.sha256),
-    status: escrow ? 'escrow_created' : draft.status,
+    status: cancel.cancelled ? 'cancelled' : escrow ? 'escrow_created' : draft.status,
+    cancel: cancel.cancel,
+    cancelled: cancel.cancelled,
     myRole: mine,
     creatorRole: draft.creator_role,
     isCreator,

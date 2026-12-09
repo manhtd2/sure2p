@@ -15,6 +15,7 @@ export const FAQ: Array<{ group: string; groupEn: string; items: FaqItem[] }> = 
   ] },
   { group: 'Nạp tiền và cọc', groupEn: 'Funding and deposits', items: [
     { q: 'Tôi phải nạp bao nhiêu?', a: 'Người mua nạp giá cộng cọc 25%, người bán nạp cọc 25%. Cọc làm tròn lên. Giá 100 thì người mua 125, người bán 25.', qEn: 'How much do I fund?', aEn: 'The buyer funds the price plus a 25% deposit, the seller funds a 25% deposit. Deposits round up. Price 100 means buyer 125, seller 25.', to: '/docs/trading/how-escrow-works' },
+    { q: 'Tôi muốn hủy giao dịch thì sao?', a: 'Trước khi giao dịch bắt đầu, bạn gửi yêu cầu hủy; bên kia thấy yêu cầu và chỉ khi họ đồng ý thì giao dịch mới bị hủy. Nếu một bên đã nạp, khoản đó hoàn sau khi hết hạn nạp 24 giờ vì hợp đồng không có lệnh hủy sớm.', qEn: 'How do I cancel a deal?', aEn: 'Before the deal starts you send a cancellation request; the other side sees it and the deal is cancelled only if they agree. If one side already funded, that money is refunded after the 24 hour funding window because the contract has no early cancel.', to: '/docs/trading/funding' },
     { q: 'Nếu bên kia không nạp?', a: 'Sau 24 giờ ai cũng gọi được lệnh hết hạn; mọi khoản đã nạp trở thành số chờ nhận về ví gốc, không phạt.', qEn: 'What if the other side does not fund?', aEn: 'After 24 hours anyone can call expire; every funded amount becomes claimable by its original wallet, with no penalty.', to: '/docs/trading/funding' },
   ] },
   { group: 'Giao hàng', groupEn: 'Delivery', items: [

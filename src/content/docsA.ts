@@ -122,6 +122,9 @@ export const docsA: Doc[] = [
       { p: 'Mỗi bên nạp bằng ví của mình đúng số tuyệt đối: người mua nạp giá cộng cọc, người bán nạp cọc. Bạn cần cho phép hợp đồng chuyển đúng số USDC đó trước, rồi mới nạp. Nạp trùng, nạp sai số hoặc nạp sau hạn đều bị từ chối.' },
       { p: 'Giao dịch chỉ hoạt động khi đủ cả hai bên trên chuỗi. Hạn nạp là 24 giờ kể từ lúc tạo ký quỹ trên chuỗi, không phải lúc lưu bản nháp.' },
       { p: 'Hết 24 giờ mà chưa đủ, bất kỳ ai gọi được lệnh hết hạn. Mỗi khoản đã nạp trở thành số chờ nhận về đúng ví gốc, không phạt. Ví đó tự nhận lại, kể cả khi tài khoản đã bị hạn chế mở giao dịch mới.' },
+      { h: 'Hủy giao dịch bằng thỏa thuận' },
+      { p: 'Trước khi giao dịch bắt đầu (khi đang thương lượng, hoặc đang trong thời gian nạp tiền, dù chưa ai nạp hay mới một bên nạp), mỗi bên có thể gửi yêu cầu hủy. Bên còn lại thấy yêu cầu kèm lý do và bấm đồng ý hoặc từ chối. Chỉ khi đồng ý thì giao dịch bị hủy; bên gửi rút được yêu cầu bất cứ lúc nào.' },
+      { warn: 'Hợp đồng không có lệnh hủy sớm. Nếu một bên đã nạp, khoản đó không về ngay: sau khi hết hạn nạp 24 giờ, bất kỳ ai bấm Hoàn tiền thì khoản đã nạp trở thành số chờ nhận về đúng ví gốc, không phạt. Giao dịch đã hoạt động thì không hủy bằng cách này mà dùng thỏa thuận chung hoặc quy trình tranh chấp.' },
     ],
   },
 ]

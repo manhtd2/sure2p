@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { draftTurn, escrowTurn } from '../../src/lib/turn'
+import { cancelTurn, draftTurn, escrowTurn } from '../../src/lib/turn'
 import type { ChainEscrow } from '../../src/hooks/useEscrowChain'
 
 const tr = (vi: string) => vi
@@ -69,5 +69,14 @@ describe('who has to act, escrow stage', () => {
     expect(escrowTurn({ ...base, myRole: 'buyer', chain: chain({ state: 6 }) })).toMatchObject({ mine: false })
     expect(escrowTurn({ ...base, myRole: 'seller', claimable: 125n * U, chain: chain({ state: 7 }) })).toMatchObject({ mine: true, verb: 'Nhận 125 USDC về ví' })
     expect(escrowTurn({ ...base, myRole: 'seller', claimable: 0n, chain: chain({ state: 7 }) })?.mine).toBe(false)
+  })
+
+  it('a cancellation request makes the answering side act and the asking side wait', () => {
+    const tr = (vi: string) => vi
+    expect(cancelTurn({ tr, cancel: null })).toBeNull()
+    expect(cancelTurn({ tr, cancel: { status: 'declined', byMe: false, requestedByRole: 'seller' } })).toBeNull()
+    expect(cancelTurn({ tr, cancel: { status: 'pending', byMe: false, requestedByRole: 'seller' } })).toMatchObject({ mine: true })
+    expect(cancelTurn({ tr, cancel: { status: 'pending', byMe: false, requestedByRole: 'seller' } })?.verb).toMatch(/Người bán yêu cầu hủy/)
+    expect(cancelTurn({ tr, cancel: { status: 'pending', byMe: true, requestedByRole: 'buyer' } })).toMatchObject({ mine: false })
   })
 })

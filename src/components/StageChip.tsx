@@ -8,6 +8,7 @@ const DRAFT_LABEL: Record<string, [string, string]> = {
   ready: ['Đã ký, chờ tạo escrow', 'Signed, create escrow'],
   submitted: ['Đang lập chỉ mục', 'Awaiting indexing'],
   escrow_created: ['Đã tạo escrow', 'Escrow created'],
+  cancelled: ['Đã hủy theo thỏa thuận', 'Cancelled by agreement'],
 }
 
 const STAGE_LABEL: Record<string, [string, string]> = {
@@ -21,6 +22,7 @@ const STAGE_LABEL: Record<string, [string, string]> = {
   completed: ['Hoàn tất', 'Completed'],
   settled: ['Đã dàn xếp', 'Settled'],
   expired_unfunded: ['Hết hạn nạp tiền', 'Expired unfunded'],
+  cancelled: ['Đã hủy theo thỏa thuận', 'Cancelled by agreement'],
 }
 
 const TONE: Record<string, string> = {
@@ -37,7 +39,7 @@ const TONE: Record<string, string> = {
 
 export function StageChip({ item }: { item: ListItem }) {
   const { tr } = useLang()
-  const key = item.kind === 'draft' ? item.status : item.stage
+  const key = item.cancelled ? 'cancelled' : item.kind === 'draft' ? item.status : item.stage
   const labels = (item.kind === 'draft' ? DRAFT_LABEL : STAGE_LABEL)[key]
   return <span className={`chip ${TONE[key] ?? ''}`}>{labels ? tr(labels[0], labels[1]) : key}</span>
 }

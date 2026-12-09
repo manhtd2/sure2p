@@ -20,6 +20,7 @@
  */
 import './auth/routes.js'
 import './routes/drafts.js'
+import './routes/cancellations.js'
 import './routes/invitations.js'
 import './routes/transactions.js'
 import './routes/settlements.js'

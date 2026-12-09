@@ -2,6 +2,7 @@
  * In-app notifications, computed from real state on every read: deadlines that are close, things the other side
  * did, rulings, claims waiting. Nothing is pushed or stored except which items the account has already seen.
  */
+import { cancelledRefs, pendingRequests } from '../lib/cancel.js'
 import { z } from 'zod'
 import { dbAll, dbGet, dbRun, nowSec } from '../db.js'
 import { env } from '../env.js'
@@ -58,6 +59,8 @@ route('GET', '/notifications', async (ctx) => {
   const items: Omit<NotificationItem, 'read'>[] = []
   const add = (i: Omit<NotificationItem, 'read'>) => items.push(i)
   const todos: TodoItem[] = []
+  const escrowFacts = new Map<string, { role: 'buyer' | 'seller'; funded: boolean; fundingDeadline: number }>()
+  const draftRoles = new Map<string, 'buyer' | 'seller'>()
   const todo = (t: Omit<TodoItem, 'draftId'> & { draftId?: string | null }) => todos.push({ draftId: null, ...t })
 
   const wallets = (await dbAll<{ address: string }>('SELECT address FROM wallet_links WHERE account_id = ?', s.accountId)).map((w) =>
@@ -77,6 +80,7 @@ route('GET', '/notifications', async (ctx) => {
     )
     for (const r of rows) {
       const isBuyer = mine.has(r.buyer_wallet.toLowerCase())
+      escrowFacts.set(r.public_id, { role: isBuyer ? 'buyer' : 'seller', funded: Boolean(isBuyer ? r.buyer_funded : r.seller_funded), fundingDeadline: r.funding_deadline })
       const isSeller = mine.has(r.seller_wallet.toLowerCase())
       const pid = r.public_id
 
@@ -225,12 +229,13 @@ route('GET', '/notifications', async (ctx) => {
     "SELECT id, updated_at FROM drafts WHERE creator_account = ? AND counterparty_account IS NOT NULL AND status NOT IN ('submitted','escrow_created','cancelled')",
     s.accountId,
   )
-  const mineDrafts = await dbAll<{ id: string; status: string; counterparty_account: string | null }>(
-    "SELECT id, status, counterparty_account FROM drafts WHERE (creator_account = ? OR counterparty_account = ?) AND status IN ('draft','invited','negotiating','ready','submitted')",
+  const mineDrafts = await dbAll<{ id: string; status: string; counterparty_account: string | null; creator_account: string; creator_role: 'buyer' | 'seller' }>(
+    "SELECT id, status, counterparty_account, creator_account, creator_role FROM drafts WHERE (creator_account = ? OR counterparty_account = ?) AND status IN ('draft','invited','negotiating','ready','submitted')",
     s.accountId,
     s.accountId,
   )
   for (const d of mineDrafts) {
+    draftRoles.set(d.id, d.creator_account === s.accountId ? d.creator_role : d.creator_role === 'buyer' ? 'seller' : 'buyer')
     const linked = await dbAll<{ n: number }>('SELECT COUNT(*) AS n FROM escrows e JOIN agreement_versions av ON av.agreement_hash = e.agreement_hash WHERE av.draft_id = ? AND e.orphaned = 0', d.id)
     if ((linked[0]?.n ?? 0) > 0) continue
     if (!d.counterparty_account) todo({ key: `${d.id}:t:invite`, kind: 'invite', publicId: null, draftId: d.id, waitingOn: 'me', deadline: null, action: { tool: 'prepareInvitation', input: { draftId: d.id } } })
@@ -239,6 +244,33 @@ route('GET', '/notifications', async (ctx) => {
     else todo({ key: `${d.id}:t:sign`, kind: 'sign_agreement', publicId: null, draftId: d.id, waitingOn: 'me', deadline: null, action: null })
   }
   for (const d of joined) add({ key: `${d.id}:draft_joined`, kind: 'draft_joined', publicId: null, at: d.updated_at, severity: 'info', params: { draftId: d.id } })
+
+  // --- mutual cancellation: answer a request, wait for an answer, and stop nagging about deals that are cancelled
+  const [cancelledEscrows, cancelledDrafts, pendingEscrows, pendingDrafts] = await Promise.all([
+    cancelledRefs('escrow'),
+    cancelledRefs('draft'),
+    pendingRequests('escrow', [...escrowFacts.keys()]),
+    pendingRequests('draft', [...draftRoles.keys()]),
+  ])
+  const dropped = (t: TodoItem) =>
+    (t.publicId && cancelledEscrows.has(t.publicId) && (t.kind === 'fund' || t.kind === 'wait_fund')) || (t.draftId && cancelledDrafts.has(t.draftId))
+  for (let i = todos.length - 1; i >= 0; i--) if (dropped(todos[i])) todos.splice(i, 1)
+  for (const [pid, facts] of escrowFacts) {
+    if (cancelledEscrows.has(pid) && facts.funded && facts.fundingDeadline > now) {
+      todo({ key: `${pid}:t:cancelled_refund`, kind: 'cancelled_refund', publicId: pid, waitingOn: 'me', deadline: facts.fundingDeadline, action: null })
+    }
+  }
+  const answer = (ref: string, role: 'buyer' | 'seller', r: { requested_by_role: 'buyer' | 'seller'; created_at: number; reason: string | null }, kind: 'escrow' | 'draft') => {
+    const ids = kind === 'escrow' ? { publicId: ref, draftId: null } : { publicId: null, draftId: ref }
+    if (r.requested_by_role !== role) {
+      add({ key: `${ref}:cancel_requested:${r.created_at}`, kind: 'cancel_requested', publicId: ids.publicId, at: r.created_at, severity: 'urgent', params: { role: r.requested_by_role, draftId: ids.draftId ?? '', reason: r.reason ?? '' } })
+      todo({ key: `${ref}:t:respond_cancel`, kind: 'respond_cancel', publicId: ids.publicId, draftId: ids.draftId, waitingOn: 'me', deadline: null, action: null })
+    } else {
+      todo({ key: `${ref}:t:wait_cancel`, kind: 'wait_cancel', publicId: ids.publicId, draftId: ids.draftId, waitingOn: 'other', deadline: null, action: null })
+    }
+  }
+  for (const [pid, r] of pendingEscrows) answer(pid, escrowFacts.get(pid)!.role, r, 'escrow')
+  for (const [id, r] of pendingDrafts) answer(id, draftRoles.get(id)!, r, 'draft')
 
   // --- operators
   if (s.wallet) {

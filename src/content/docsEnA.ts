@@ -114,6 +114,9 @@ export const docsEnA: Record<string, DocEn> = {
       { p: 'Each side funds from its own wallet with the exact amount: the buyer funds price plus deposit, the seller funds the deposit. You first allow the contract to move exactly that much USDC, then fund. Double funding, a wrong amount or funding after the deadline is rejected.' },
       { p: 'The deal only becomes active when both sides are in onchain. The funding deadline is 24 hours from when the escrow was created onchain, not from when the draft was saved.' },
       { p: 'If it is not fully funded after 24 hours, anyone can call expire. Each funded amount becomes claimable by its original wallet with no penalty. That wallet claims it back itself, even if the account was restricted from opening new deals.' },
+      { h: 'Cancelling by agreement' },
+      { p: 'Before the deal starts (while negotiating, or inside the funding window with nobody or only one side funded) either side can send a cancellation request. The other side sees it with the reason and agrees or declines. The deal is cancelled only if they agree; the side that asked can withdraw the request at any time.' },
+      { warn: 'The contract has no early cancel. If one side already funded, that money does not return immediately: after the 24 hour funding window anyone can press Refund and the funded amount becomes claimable by its original wallet, with no penalty. A deal that is already active is not cancelled this way; use a mutual settlement or the dispute process.' },
     ],
   },
 }

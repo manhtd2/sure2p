@@ -1,3 +1,4 @@
+import { cancelFields } from '../lib/cancel.js'
 import { getAddress, type Address } from 'viem'
 import { dbAll, dbGet, dbRun, nowSec } from '../db.js'
 import { env } from '../env.js'
@@ -79,7 +80,12 @@ export async function escrowView(row: EscrowRow, role: 'buyer' | 'seller' | 'adm
     'SELECT d.id FROM drafts d JOIN agreement_versions av ON av.draft_id = d.id WHERE av.agreement_hash = ?',
     row.agreement_hash,
   )
+  const cancelState = await cancelFields('escrow', row.public_id, role)
+  // Accepting a cancellation only counts while the deal is still unstarted; once the contract moved on, the request is moot.
+  const cancelled = cancelState.cancelled && (row.stage === 'funding' || row.stage === 'expired_unfunded')
   return {
+    cancel: cancelState.cancel,
+    cancelled,
     kind: 'escrow' as const,
     publicId: row.public_id,
     /** Internal contract id: used only as a transaction parameter, never displayed. */
@@ -145,10 +151,14 @@ route('GET', '/transactions', async (ctx) => {
     )
     if (escrow) continue // shown through its on-chain escrow below
     const terms = parseTerms(latest.terms_json)
+    const myRole = d.creator_account === s.accountId ? d.creator_role : d.creator_role === 'buyer' ? 'seller' : 'buyer'
+    const cancel = await cancelFields('draft', d.id, myRole)
     items.push({
       kind: 'draft',
       ref: d.id,
-      status: d.status,
+      status: cancel.cancelled ? 'cancelled' : d.status,
+      cancelled: cancel.cancelled,
+      cancel: cancel.cancel,
       title: terms.title,
       price: terms.priceUnits,
       myRole: d.creator_account === s.accountId ? d.creator_role : d.creator_role === 'buyer' ? 'seller' : 'buyer',

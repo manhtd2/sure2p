@@ -4,6 +4,8 @@ export type RoleFilter = 'all' | 'buyer' | 'seller'
 export type StatusFilter = 'all' | 'pending' | 'funding' | 'active' | 'disputed' | 'completed' | 'expired'
 
 export function statusOf(item: ListItem): StatusFilter {
+  // Cancelled by agreement: over, so it sits with the expired deals.
+  if (item.cancelled) return 'expired'
   if (item.kind === 'draft') return 'pending'
   switch (item.stage) {
     case 'funding':

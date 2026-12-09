@@ -14,6 +14,8 @@ import {
 } from '../http.js'
 import { newDraftRef, randomToken } from '../lib/crypto.js'
 import { createInvitation } from './invitations.js'
+import { assertDraftNotCancelled } from '../lib/cancel.js'
+import { cancelDraft } from './cancellations.js'
 import { ATTACHMENT_MAX_BYTES, mimeForFilename } from '../../src/shared/files.js'
 import { logFile, scanOrReject, serveProtected, vaultPut } from '../lib/vault.js'
 import { MAX_ATTACH_BODY, MAX_DRAFT_FILES, attachmentsOf, draftFileResponse, missingAttachments } from '../lib/attachments.js'
@@ -94,6 +96,7 @@ async function counterofferDraft(ctx: Ctx): Promise<{ versionId: string; version
   const s = requireWallet(ctx)
   requireNewTradeEligible(s)
   const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+  await assertDraftNotCancelled(draft.id)
   if (!MUTABLE.has(draft.status)) throw new HttpError(409, 'draft_locked', 'This agreement can no longer be changed')
   rateLimit(`counteroffer:${accountId}`, 30, 60 * 60)
   const { terms: rawTerms } = await ctx.body(counterofferSchema)
@@ -119,6 +122,7 @@ async function signDraft(ctx: Ctx): Promise<{ signed: boolean; ready: boolean }>
   const s = requireWallet(ctx)
   requireNewTradeEligible(s)
   const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+  await assertDraftNotCancelled(draft.id)
   if (!MUTABLE.has(draft.status)) throw new HttpError(409, 'draft_locked', 'This agreement can no longer be signed')
   if (!draft.counterparty_account) throw new HttpError(409, 'not_claimed', 'Wait for the counterparty to join')
   rateLimit(`sign:${accountId}`, 30, 60 * 60)
@@ -175,6 +179,7 @@ route('POST', '/drafts/:id/sign', signDraft)
 async function submitDraft(ctx: Ctx): Promise<{ ok: boolean }> {
   const s = requireWallet(ctx)
   const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+  await assertDraftNotCancelled(draft.id)
   const { txHash } = await ctx.body(submittedTxSchema)
   if (draft.status !== 'ready' && draft.status !== 'submitted') throw new HttpError(409, 'not_ready', 'Both signatures are required first')
   await dbRun('UPDATE drafts SET create_tx_hash = ?, status = ?, updated_at = ? WHERE id = ?', txHash, 'submitted', nowSec(), draft.id)
@@ -196,6 +201,7 @@ route('POST', '/drafts/:id/submitted', submitDraft)
 async function reopenDraft(ctx: Ctx): Promise<{ ok: boolean }> {
   requireWallet(ctx)
   const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+  await assertDraftNotCancelled(draft.id)
   const created = await dbGet(
     'SELECT 1 AS x FROM escrows e JOIN agreement_versions v ON v.agreement_hash = e.agreement_hash WHERE v.draft_id = ?',
     draft.id,
@@ -220,6 +226,7 @@ const attachSchema = z.object({
 async function attachFile(ctx: Ctx): Promise<{ sha256: string; size: number; mime: string; duplicate: boolean; scan?: { verdict: string; reasons: string[] } }> {
   const s = requireWallet(ctx)
   const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+  await assertDraftNotCancelled(draft.id)
   if (buyerAccountOf(draft) !== accountId) throw new HttpError(403, 'attachments_buyer_only', 'Only the Buyer can attach description files')
   if (!MUTABLE.has(draft.status)) throw new HttpError(409, 'draft_locked', 'This agreement can no longer be changed')
   rateLimit(`attach:${accountId}`, 30, 60 * 60)
@@ -315,5 +322,9 @@ route('POST', '/drafts/:id', async (ctx) => {
   if (action === 'delete') return deleteDraft(ctx)
   if (action === 'attach') return attachFile(ctx)
   if (action === 'invitations') return createInvitation(ctx)
+  if (action === 'cancel') {
+    const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+    return cancelDraft(ctx, draft, accountId)
+  }
   throw notFound()
 })

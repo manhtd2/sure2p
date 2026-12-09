@@ -109,6 +109,22 @@ CREATE TABLE IF NOT EXISTS drafts (
   updated_at INTEGER NOT NULL
 );
 
+/* Mutual cancellation: one side asks, the other accepts or declines. For a draft (nothing onchain) it ends the negotiation;
+   for an escrow still in its funding window it hides the deal in the app (the contract itself has no early cancel). */
+CREATE TABLE IF NOT EXISTS cancel_requests (
+  id TEXT PRIMARY KEY,
+  scope TEXT NOT NULL CHECK (scope IN ('draft','escrow')),
+  ref TEXT NOT NULL,
+  requested_by_role TEXT NOT NULL CHECK (requested_by_role IN ('buyer','seller')),
+  requested_by_account TEXT NOT NULL,
+  reason TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending','accepted','declined','withdrawn')),
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER,
+  decided_by_account TEXT
+);
+CREATE INDEX IF NOT EXISTS cancel_requests_ref ON cancel_requests(scope, ref, created_at);
+
 CREATE TABLE IF NOT EXISTS agreement_versions (
   id TEXT PRIMARY KEY,
   draft_id TEXT NOT NULL REFERENCES drafts(id),

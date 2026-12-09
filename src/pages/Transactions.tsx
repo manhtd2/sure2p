@@ -23,6 +23,12 @@ function matchesRole(role: RoleFilter, item: ListItem): boolean {
  * (shown stronger); the rest are waiting on the counterparty.
  */
 function nextStep(item: ListItem, tr: (vi: string, en: string) => string): { label: string; mine: boolean } | null {
+  if (item.cancelled) return { label: tr('Đã hủy theo thỏa thuận của hai bên', 'Cancelled by agreement of both sides'), mine: false }
+  if (item.cancel?.status === 'pending') {
+    return item.cancel.byMe
+      ? { label: tr('Chờ bên kia trả lời yêu cầu hủy của bạn', 'Waiting for the other side to answer your cancellation request'), mine: false }
+      : { label: tr('Bên kia yêu cầu hủy: đồng ý hay từ chối', 'The other side asks to cancel: agree or decline'), mine: true }
+  }
   if (item.kind === 'draft') {
     switch (item.status) {
       case 'draft':
@@ -121,7 +127,7 @@ export default function Transactions() {
     ['active', tr('Đang hoạt động', 'Active')],
     ['disputed', tr('Tranh chấp / quá hạn', 'Disputed / overdue')],
     ['completed', tr('Hoàn tất', 'Completed')],
-    ['expired', tr('Hết hạn', 'Expired')],
+    ['expired', tr('Đã hủy / hết hạn', 'Cancelled / expired')],
   ]
 
   // Counts respect the other axis, so the numbers always match what you will see.
@@ -196,7 +202,7 @@ export default function Transactions() {
 
       <p className="text-xs text-[var(--muted)]">
         {status === 'all'
-          ? tr('Gồm lời mời đang chờ, giao dịch đang diễn ra và sắp diễn ra. Giao dịch đã hoàn tất nằm ở mục Hoàn tất; giao dịch hết hạn nằm ở mục Hết hạn.', 'Pending invitations and deals that are running or about to start. Finished deals are under Completed; expired ones under Expired.')
+          ? tr('Gồm lời mời đang chờ, giao dịch đang diễn ra và sắp diễn ra. Giao dịch đã hoàn tất nằm ở mục Hoàn tất; giao dịch đã hủy hoặc hết hạn nằm ở mục Đã hủy / hết hạn.', 'Pending invitations and deals that are running or about to start. Finished deals are under Completed; cancelled or expired ones under Cancelled / expired.')
           : status === 'completed'
             ? tr('Giao dịch đã kết thúc: chốt hoàn thành, thỏa thuận chung hoặc phán quyết cuối. Tiền chờ nhận vẫn cần ví của bạn nhận.', 'Finished deals: completed, mutually settled or ruled. Credited money still needs your wallet to claim it.')
             : null}

@@ -27,9 +27,22 @@ export interface DraftVersionView {
   createdAt: number
 }
 
+/** A request to cancel by agreement. One side asks, the other accepts or declines. */
+export interface CancelView {
+  status: 'pending' | 'accepted' | 'declined' | 'withdrawn'
+  requestedByRole: 'buyer' | 'seller'
+  /** True when you are the one who asked. */
+  byMe: boolean
+  reason: string | null
+  at: number
+  decidedAt: number | null
+}
+
 export interface DraftView {
   id: string
   status: string
+  cancel: CancelView | null
+  cancelled: boolean
   myRole: 'buyer' | 'seller'
   creatorRole: 'buyer' | 'seller'
   isCreator: boolean
@@ -48,6 +61,9 @@ export interface DraftView {
 
 export interface EscrowView {
   kind: 'escrow'
+  cancel: CancelView | null
+  /** Both sides agreed to cancel while the deal was still waiting for funds. */
+  cancelled: boolean
   publicId: string
   onChainId: string
   draftRef: string | null
@@ -135,6 +151,8 @@ export interface DraftListItem {
   myRole: 'buyer' | 'seller'
   updatedAt: number
   canDelete?: boolean
+  cancel?: CancelView | null
+  cancelled?: boolean
 }
 
 export type ListItem = DraftListItem | EscrowView

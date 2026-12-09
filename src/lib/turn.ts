@@ -107,3 +107,20 @@ export function escrowTurn(o: {
       return null
   }
 }
+
+/**
+ * A cancellation request overrides the normal next step: the side asked has to answer, the side that asked waits.
+ * Returns null when there is no open request (a cancelled deal has no next step at all, which callers handle).
+ */
+export function cancelTurn(o: { tr: Tr; cancel: { status: string; byMe: boolean; requestedByRole: 'buyer' | 'seller' } | null }): Turn | null {
+  const { tr, cancel } = o
+  if (!cancel || cancel.status !== 'pending') return null
+  if (cancel.byMe) {
+    return { mine: false, verb: tr('Chờ bên kia trả lời yêu cầu hủy giao dịch của bạn', 'Waiting for the other side to answer your cancellation request'), detail: tr('Bạn có thể rút yêu cầu bất cứ lúc nào. Trong lúc chờ, giao dịch vẫn như cũ.', 'You can withdraw it at any time. Until then nothing changes.') }
+  }
+  return {
+    mine: true,
+    verb: tr(`${roleLabel(cancel.requestedByRole, tr)} yêu cầu hủy giao dịch: đồng ý hay từ chối`, `The ${roleLabel(cancel.requestedByRole, tr, true)} asks to cancel: agree or decline`),
+    detail: tr('Đồng ý thì giao dịch bị hủy cho cả hai bên.', 'If you agree, the deal is cancelled for both sides.'),
+  }
+}

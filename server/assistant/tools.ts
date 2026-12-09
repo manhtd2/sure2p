@@ -3,6 +3,7 @@
  * a preview of something the account could do; they change nothing. Every tool takes the account and wallet from the
  * signed-in session, never from the caller's input.
  */
+import { cancelledRefs } from '../lib/cancel.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { erc20Abi, formatUnits, getAddress, keccak256, parseUnits, toBytes } from 'viem'
 import { z } from 'zod'
@@ -305,6 +306,7 @@ async function prepareCounteroffer(ctx: Ctx, input: z.infer<typeof prepareCounte
 
 async function prepareFunding(ctx: Ctx, input: z.infer<typeof publicIdInput>): Promise<Preview> {
   const { row, role, wallet } = await memberEscrow(ctx, input.publicId)
+  if ((await cancelledRefs('escrow')).has(row.public_id)) throw new HttpError(409, 'deal_cancelled', 'Both sides agreed to cancel this deal')
   const e = await chainEscrow(row)
   if (e.state !== STATE.Funding) throw new HttpError(409, 'wrong_state', 'This deal is not in the funding stage')
   if ((role === 'buyer' && e.buyerFunded) || (role === 'seller' && e.sellerFunded)) throw new HttpError(409, 'already_funded', 'Your part is already funded')

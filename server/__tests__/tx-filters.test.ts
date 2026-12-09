@@ -35,4 +35,13 @@ describe('transaction list tabs', () => {
       expect(tabs.filter((t) => matchesStatus(t, i))).toHaveLength(1)
     }
   })
+
+  it('a deal cancelled by both sides leaves the main list and sits with the expired ones', () => {
+    for (const i of [{ ...draft('negotiating'), cancelled: true }, { ...escrow('funding'), cancelled: true }]) {
+      expect(matchesStatus('all', i)).toBe(false)
+      expect(matchesStatus('expired', i)).toBe(true)
+      expect(matchesStatus('funding', i)).toBe(false)
+      expect(matchesStatus('pending', i)).toBe(false)
+    }
+  })
 })
