@@ -1,6 +1,7 @@
+import { errorDetail } from '@/hooks/useTx'
 import { useState } from 'react'
 import { erc20Abi, keccak256, toBytes, type Hex } from 'viem'
-import { useWriteContract } from 'wagmi'
+import { useWriteContract, usePublicClient } from 'wagmi'
 import { AlertTriangle, Clock3, Lock } from 'lucide-react'
 import { useLang } from '@/i18n'
 import { api } from '@/lib/api'
@@ -39,8 +40,27 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
   const isSeller = view.myRole === 'seller'
   const record = (action: string) => (hash: Hex) => api(`/transactions/${view.publicId}/tx`, { body: { txHash: hash, action } }).catch(() => undefined)
 
-  const call = (functionName: 'fundBuyer' | 'fundSeller' | 'expireUnfunded' | 'acknowledgeReceipt' | 'confirmBuyerAcceptance' | 'finalizeMutualCompletion' | 'flagOverdue') =>
-    () => writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName, args: [id], chainId: CHAIN_ID })
+  const publicClient = usePublicClient({ chainId: CHAIN_ID })
+  /**
+   * Asks the public RPC to dry-run the call first. That shows the real reason before the wallet opens, and it retries
+   * briefly when the only problem is an allowance the node has not seen yet (the block right after Step 1).
+   * Funding also gets an explicit gas limit so a wallet whose own RPC lags behind cannot refuse to send it.
+   */
+  const call = (functionName: 'fundBuyer' | 'fundSeller' | 'expireUnfunded' | 'acknowledgeReceipt' | 'confirmBuyerAcceptance' | 'finalizeMutualCompletion' | 'flagOverdue') => async () => {
+    if (publicClient) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await publicClient.simulateContract({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName, args: [id], account: wallet })
+          break
+        } catch (e) {
+          if (attempt >= 4 || !/allowance/i.test(errorDetail(e))) throw e
+          await new Promise((r) => setTimeout(r, 2000))
+        }
+      }
+    }
+    const funding = functionName === 'fundBuyer' || functionName === 'fundSeller'
+    return writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName, args: [id], chainId: CHAIN_ID, ...(funding ? { gas: 600_000n } : {}) })
+  }
 
   const trigger = overdueTriggerAt(now, {
     handoverDeadline: Number(chain.handoverDeadline),
@@ -102,7 +122,7 @@ export function EscrowActions({ view, chain, wallet, onChanged }: Props) {
                 label={tr(`Bước 1/2: Cho phép đúng ${usdcWithCommas(need)} USDC`, `Step 1/2: Allow exactly ${usdcWithCommas(need)} USDC`)}
                 hint={tr('Chỉ cho phép đúng số tiền cần nạp, không phải vô hạn.', 'Approves only the exact amount, never unlimited.')}
                 disabled={short}
-                send={() => writeContractAsync({ address: USDC_ADDRESS, abi: erc20Abi, functionName: 'approve', args: [ESCROW_ADDRESS, need], chainId: CHAIN_ID })}
+                send={() => writeContractAsync({ address: USDC_ADDRESS, abi: erc20Abi, functionName: 'approve', args: [ESCROW_ADDRESS, need], chainId: CHAIN_ID, gas: 150_000n })}
                 onDone={async () => { await allowance.refetch() }}
               />
             ) : (

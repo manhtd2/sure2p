@@ -55,6 +55,12 @@ export function TxButton({ label, onClick, state, disabled, variant = 'primary',
           {state.error}
         </p>
       )}
+      {state.phase === 'failed' && state.detail && (
+        <details className="text-xs text-[var(--muted)]">
+          <summary className="cursor-pointer font-medium">{tr('Chi tiết kỹ thuật (gửi kèm khi báo lỗi)', 'Technical details (include when reporting)')}</summary>
+          <p className="mono mt-1 break-words">{state.detail}</p>
+        </details>
+      )}
     </div>
   )
 }

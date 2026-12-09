@@ -63,8 +63,8 @@ function WalletSteps({ steps, escrow, usdc, next }: { steps: Step[]; escrow: `0x
               hint={i !== done ? tr('Làm bước trước trước.', 'Do the previous step first.') : undefined}
               send={() =>
                 s.to === 'usdc'
-                  ? writeContractAsync({ address: usdc, abi: erc20Abi, functionName: 'approve', args: [s.args[0] as `0x${string}`, BigInt(s.args[1])], chainId: CHAIN_ID })
-                  : (writeContractAsync({ address: escrow, abi: escrowAbi, functionName: s.functionName as never, args: s.args.map(arg), chainId: CHAIN_ID }))
+                  ? writeContractAsync({ address: usdc, abi: erc20Abi, functionName: 'approve', args: [s.args[0] as `0x${string}`, BigInt(s.args[1])], chainId: CHAIN_ID, gas: 150_000n })
+                  : (writeContractAsync({ address: escrow, abi: escrowAbi, functionName: s.functionName as never, args: s.args.map(arg), chainId: CHAIN_ID, ...(s.functionName === 'fundBuyer' || s.functionName === 'fundSeller' ? { gas: 600_000n } : {}) }))
               }
               onDone={() => setDone((n) => Math.max(n, i + 1))}
             />

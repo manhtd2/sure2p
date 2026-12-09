@@ -10,9 +10,23 @@ export interface TxState {
   phase: TxPhase
   hash?: Hex
   error?: string
+  /** The wallet or RPC's own words, for people who need to report the problem. */
+  detail?: string
 }
 
 /** Maps wallet and RPC errors to short, user-facing reasons. User rejection is not an error. */
+/** The wallet's, node's or contract's own explanation, flattened to one short line without the request dump. */
+export function errorDetail(err: unknown): string {
+  const parts: string[] = []
+  let cur = err as { shortMessage?: string; message?: string; details?: string; metaMessages?: string[]; cause?: unknown } | undefined
+  for (let i = 0; cur && i < 4; i++) {
+    for (const t of [cur.shortMessage, cur.details, ...(cur.metaMessages ?? []).slice(0, 2)]) if (t && !parts.includes(t)) parts.push(t)
+    cur = cur.cause as typeof cur
+  }
+  if (parts.length === 0 && err instanceof Error) parts.push(err.message)
+  return parts.join(' | ').replace(/\s+/g, ' ').slice(0, 420)
+}
+
 export function parseTxError(err: unknown, tr: (vi: string, en: string) => string): { rejected: boolean; message: string; unauthorized?: boolean } {
   const e = err as { code?: number; message?: string; shortMessage?: string; cause?: { code?: number } }
   const msg = `${e?.shortMessage ?? ''} ${e?.message ?? ''}`.toLowerCase()
@@ -33,8 +47,12 @@ export function parseTxError(err: unknown, tr: (vi: string, en: string) => strin
     return { rejected: false, message: tr('Số dư không đủ để thanh toán phí gas hoặc số tiền.', 'Not enough balance for gas or the amount.') }
   }
   if (msg.includes('reverted') || msg.includes('revert')) {
-    const reason = /reason: ([^\n]+)|custom error ([^\n]+)|error: ([A-Za-z0-9_]+)\(/i.exec(e?.shortMessage ?? e?.message ?? '')
-    const tail = reason ? ` (${(reason[1] ?? reason[2] ?? reason[3]).slice(0, 80)})` : ''
+    const text = `${e?.shortMessage ?? ''}\n${e?.message ?? ''}`
+    if (/exceeds allowance|insufficient allowance/i.test(text)) {
+      return { rejected: false, message: tr('Hợp đồng chưa được phép chuyển số USDC này. Hãy làm Bước 1 (cho phép đúng số tiền), đợi xác nhận rồi thử Bước 2 lại.', 'The contract is not yet allowed to move this USDC. Do Step 1 (allow the exact amount), wait for it to confirm, then retry Step 2.') }
+    }
+    const reason = /reason:\s*([^\n]+)|custom error:?\s*([^\n]+)|error:\s*([A-Za-z0-9_]+)\(/i.exec(text)
+    const tail = reason ? ` (${(reason[1] ?? reason[2] ?? reason[3]).trim().slice(0, 80)})` : ''
     return { rejected: false, message: tr(`Giao dịch bị hợp đồng từ chối${tail}.`, `The contract rejected the transaction${tail}.`) }
   }
   if (msg.includes('network') || msg.includes('timeout') || msg.includes('fetch')) {
@@ -74,7 +92,7 @@ export function useTx(tr: (vi: string, en: string) => string) {
         return true
       } catch (err) {
         const parsed = parseTxError(err, tr)
-        setState(parsed.rejected ? { phase: 'rejected', error: parsed.message } : { phase: 'failed', error: parsed.message })
+        setState(parsed.rejected ? { phase: 'rejected', error: parsed.message } : { phase: 'failed', error: parsed.message, detail: errorDetail(err) })
         return false
       }
     },
