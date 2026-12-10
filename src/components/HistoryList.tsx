@@ -11,6 +11,8 @@ const LABEL: Record<string, [string, string]> = {
   SellerFunded: ['Người bán đã nạp cọc', 'Seller funded'],
   EscrowActivated: ['Đã kích hoạt (đủ tiền)', 'Activated (fully funded)'],
   EscrowExpired: ['Hết hạn chưa nạp đủ, đã hoàn tiền', 'Expired unfunded, refunds credited'],
+  FundingCancelled: ['Hai bên đã hủy giao dịch, khoản đã nạp được ghi để nhận lại', 'Both sides cancelled; funded amounts credited for refund'],
+  CancelNonceBumped: ['Một bên vô hiệu hóa chữ ký hủy chưa dùng', 'A side invalidated unused cancellation signatures'],
   HandoverDeclared: ['Người bán khai báo đã bàn giao', 'Seller declared handover'],
   ReceiptAcknowledged: ['Người mua xác nhận đã nhận', 'Buyer acknowledged receipt'],
   BuyerAcceptanceConfirmed: ['Người mua chấp nhận hàng', 'Buyer accepted the goods'],

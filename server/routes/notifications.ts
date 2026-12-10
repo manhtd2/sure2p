@@ -147,7 +147,7 @@ route('GET', '/notifications', async (ctx) => {
       const ev = await dbAll<EventRow>(
         `SELECT name, tx_hash, log_index, block_timestamp, args_json FROM chain_events
           WHERE chain_id = ? AND contract = ? AND on_chain_id = ? AND block_timestamp > ?
-            AND name IN ('BuyerFunded','SellerFunded','EscrowActivated','EscrowExpired','HandoverDeclared','ReceiptAcknowledged',
+            AND name IN ('BuyerFunded','SellerFunded','EscrowActivated','EscrowExpired','FundingCancelled','HandoverDeclared','ReceiptAcknowledged',
                          'BuyerAcceptanceConfirmed','MutualCompletionFinalized','OverdueFlagged','DisputeOpened','PreliminaryRulingIssued',
                          'RulingAppealed','RulingFinalized','MutualSettlementExecuted')`,
         env.chainId,
@@ -166,6 +166,7 @@ route('GET', '/notifications', async (ctx) => {
           case 'SellerFunded': if (isBuyer && !isSeller) add({ ...base, kind: 'seller_funded', severity: 'info', params: {} }); break
           case 'EscrowActivated': add({ ...base, kind: 'activated', severity: 'info', params: {} }); break
           case 'EscrowExpired': add({ ...base, kind: 'expired', severity: 'warn', params: {} }); break
+          case 'FundingCancelled': add({ ...base, kind: 'funding_cancelled', severity: 'warn', params: {} }); break
           case 'HandoverDeclared': if (isBuyer && !isSeller) add({ ...base, kind: 'handover_declared', severity: 'warn', params: {} }); break
           case 'ReceiptAcknowledged': if (isSeller && !isBuyer) add({ ...base, kind: 'receipt_acknowledged', severity: 'info', params: {} }); break
           case 'BuyerAcceptanceConfirmed': if (isSeller && !isBuyer) add({ ...base, kind: 'buyer_accepted', severity: 'info', params: {} }); break
@@ -246,20 +247,13 @@ route('GET', '/notifications', async (ctx) => {
   for (const d of joined) add({ key: `${d.id}:draft_joined`, kind: 'draft_joined', publicId: null, at: d.updated_at, severity: 'info', params: { draftId: d.id } })
 
   // --- mutual cancellation: answer a request, wait for an answer, and stop nagging about deals that are cancelled
-  const [cancelledEscrows, cancelledDrafts, pendingEscrows, pendingDrafts] = await Promise.all([
-    cancelledRefs('escrow'),
+  const [cancelledDrafts, pendingEscrows, pendingDrafts] = await Promise.all([
     cancelledRefs('draft'),
     pendingRequests('escrow', [...escrowFacts.keys()]),
     pendingRequests('draft', [...draftRoles.keys()]),
   ])
-  const dropped = (t: TodoItem) =>
-    (t.publicId && cancelledEscrows.has(t.publicId) && (t.kind === 'fund' || t.kind === 'wait_fund')) || (t.draftId && cancelledDrafts.has(t.draftId))
+  const dropped = (t: TodoItem) => Boolean(t.draftId && cancelledDrafts.has(t.draftId))
   for (let i = todos.length - 1; i >= 0; i--) if (dropped(todos[i])) todos.splice(i, 1)
-  for (const [pid, facts] of escrowFacts) {
-    if (cancelledEscrows.has(pid) && facts.funded && facts.fundingDeadline > now) {
-      todo({ key: `${pid}:t:cancelled_refund`, kind: 'cancelled_refund', publicId: pid, waitingOn: 'me', deadline: facts.fundingDeadline, action: null })
-    }
-  }
   const answer = (ref: string, role: 'buyer' | 'seller', r: { requested_by_role: 'buyer' | 'seller'; created_at: number; reason: string | null }, kind: 'escrow' | 'draft') => {
     const ids = kind === 'escrow' ? { publicId: ref, draftId: null } : { publicId: null, draftId: ref }
     if (r.requested_by_role !== role) {

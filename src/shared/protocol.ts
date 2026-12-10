@@ -282,7 +282,7 @@ export function settlementFromJson(j: SettlementJson): SettlementStruct {
 export function eip712Domain(chainId: number, verifyingContract: Address) {
   return {
     name: 'Sure2PEscrow',
-    version: '3',
+    version: '4',
     chainId,
     verifyingContract: getAddress(verifyingContract),
   } as const
@@ -307,6 +307,7 @@ export type EscrowStage =
   | 'settled'
   | 'ruled'
   | 'expired_unfunded'
+  | 'cancelled'
 
 /** Appeal window after a preliminary ruling. Mirrors Sure2PEscrowV2.APPEAL_WINDOW. */
 export const APPEAL_WINDOW_SECONDS = 72 * 60 * 60
@@ -353,4 +354,21 @@ export function timeProgress(nowSec: number, activatedAt: number, handoverDeadli
   const span = handoverDeadline - activatedAt
   if (span <= 0) return 1
   return Math.min(1, Math.max(0, (nowSec - activatedAt) / span))
+}
+
+/** EIP-712 type for cancelling a deal that is still in its funding window. Both parties sign the same message. */
+export const cancelTypes = {
+  CancelFunding: [
+    { name: 'escrowId', type: 'uint256' },
+    { name: 'nonce', type: 'uint256' },
+    { name: 'deadline', type: 'uint64' },
+    { name: 'agreementHash', type: 'bytes32' },
+  ],
+} as const
+
+export interface CancelRequestMessage {
+  escrowId: bigint
+  nonce: bigint
+  deadline: bigint
+  agreementHash: `0x${string}`
 }

@@ -12,7 +12,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Public pages without sign-in: how it works, Trust (live onchain figures), Status (live probes), docs (22 articles), FAQ, policies, fees, changelog and a contact form. Legal text that still needs decisions is shown as clearly labelled gaps.
 - The Buyer can attach description files for the goods (Excel, Word, PDF, TXT, CSV or images, up to 5 files of 3 MB). After both sides sign, the files are locked, and once the escrow is created they stay as evidence the parties and the Arbiter can compare against the goods in a dispute.
 - Delete a draft you created if nobody has joined it yet (for example an invitation made by mistake).
-- Cancel a deal by agreement before it starts (while negotiating, or inside the 24 hour funding window with nobody or only one side funded). One side sends a request, the other side agrees or declines. The contract has no early cancel, so a side that already funded is refunded after the funding deadline.
+- Cancel a deal by agreement before it starts. While negotiating it only needs the other side to agree. Inside the 24 hour funding window (nobody or only one side funded) both wallets sign a cancellation and one sends it onchain; each side that funded can then claim exactly what it funded right away, with no penalty.
 - Fund the escrow: the buyer locks 100% of the price plus a 25% deposit, the seller locks a separate 25% deposit. The deal starts only when both are fully funded.
 - See a time-progress bar for the deal. It is informational only and does not move money.
 - Confirm handover and receipt, then claim your funds to your own wallet. The seller receives the full price even when the deal finishes early, and both deposits are returned.

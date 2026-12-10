@@ -124,7 +124,8 @@ export const docsA: Doc[] = [
       { p: 'Hết 24 giờ mà chưa đủ, bất kỳ ai gọi được lệnh hết hạn. Mỗi khoản đã nạp trở thành số chờ nhận về đúng ví gốc, không phạt. Ví đó tự nhận lại, kể cả khi tài khoản đã bị hạn chế mở giao dịch mới.' },
       { h: 'Hủy giao dịch bằng thỏa thuận' },
       { p: 'Trước khi giao dịch bắt đầu (khi đang thương lượng, hoặc đang trong thời gian nạp tiền, dù chưa ai nạp hay mới một bên nạp), mỗi bên có thể gửi yêu cầu hủy. Bên còn lại thấy yêu cầu kèm lý do và bấm đồng ý hoặc từ chối. Chỉ khi đồng ý thì giao dịch bị hủy; bên gửi rút được yêu cầu bất cứ lúc nào.' },
-      { warn: 'Hợp đồng không có lệnh hủy sớm. Nếu một bên đã nạp, khoản đó không về ngay: sau khi hết hạn nạp 24 giờ, bất kỳ ai bấm Hoàn tiền thì khoản đã nạp trở thành số chờ nhận về đúng ví gốc, không phạt. Giao dịch đã hoạt động thì không hủy bằng cách này mà dùng thỏa thuận chung hoặc quy trình tranh chấp.' },
+      { p: 'Khi giao dịch đã có ký quỹ trên chuỗi, cả hai ví phải ký cùng một thông điệp hủy, rồi một bên gửi lệnh hủy lên chuỗi (bên đó trả gas). Ngay sau đó mỗi bên đã nạp được ghi nhận lại đúng số mình đã nạp (người mua: giá cộng cọc, người bán: cọc) và bấm Nhận tiền để rút về ví, không phạt và không phải chờ hết hạn nạp. Không ai khác, kể cả owner hay người phán quyết, hủy thay được.' },
+      { warn: 'Giao dịch đã hoạt động (đủ cả hai bên nạp) không hủy bằng cách này; dùng thỏa thuận chung hoặc quy trình tranh chấp. Chữ ký hủy bạn đã ký vẫn dùng được cho tới hạn của nó nếu bên kia cũng ký. Muốn chắc chắn không còn dùng được, hãy rút yêu cầu kèm vô hiệu hóa chữ ký trên chuỗi (tốn một ít gas).' },
     ],
   },
 ]

@@ -58,9 +58,9 @@ dev values and never paste a real secret into chat or docs.
 
 | Variable | Value | Notes |
 |---|---|---|
-| `VITE_SURE2P_ESCROW_ADDRESS` | `0xab91b5239f65d9f125d0a1d5d93350f257dba33c` | Deployed escrow V3 (Arc Testnet) |
+| `VITE_SURE2P_ESCROW_ADDRESS` | `0x9b5c877259fb5fc3346242ead8fd01b87f580b77` | Deployed escrow V4 (Arc Testnet) |
 | `VITE_ACCOUNT_REGISTRY_ADDRESS` | `0xfa6a19d4597a55f1f64003fb28fba199f8bafacd` | Deployed registry (Arc Testnet) |
-| `VITE_SURE2P_ESCROW_DEPLOY_TX` | `0xffb3b587a9249b2110015072273202e57254a7102902794147c96a7dedf6141e` | Where the indexer starts scanning (escrow V3 deployment) |
+| `VITE_SURE2P_ESCROW_DEPLOY_TX` | `0x1db22d8fd7ba3d85865eee06ff6ddb67dc4590cc7e1a19f993779cf9f2d24855` | Where the indexer starts scanning (escrow V4 deployment) |
 | `SESSION_SECRET` | 64 hex chars, generated | Required in production |
 | `PHONE_ENCRYPTION_KEY` | 64 hex chars, generated | Required in production |
 | `TURSO_DATABASE_URL` | `libsql://sure2p-<id>.turso.io` | From Step 1 |

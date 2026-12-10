@@ -82,7 +82,8 @@ export async function escrowView(row: EscrowRow, role: 'buyer' | 'seller' | 'adm
   )
   const cancelState = await cancelFields('escrow', row.public_id, role)
   // Accepting a cancellation only counts while the deal is still unstarted; once the contract moved on, the request is moot.
-  const cancelled = cancelState.cancelled && (row.stage === 'funding' || row.stage === 'expired_unfunded')
+  // Onchain truth: the contract moved to Cancelled after both sides signed the cancellation.
+  const cancelled = row.stage === 'cancelled'
   return {
     cancel: cancelState.cancel,
     cancelled,

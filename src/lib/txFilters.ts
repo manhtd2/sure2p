@@ -23,6 +23,7 @@ export function statusOf(item: ListItem): StatusFilter {
     case 'ruled':
       return 'completed'
     case 'expired_unfunded':
+    case 'cancelled':
       return 'expired'
     default:
       return 'active'

@@ -36,6 +36,11 @@ describe('transaction list tabs', () => {
     }
   })
 
+  it('an escrow the contract marked cancelled sits with the expired ones', () => {
+    expect(matchesStatus('all', escrow('cancelled'))).toBe(false)
+    expect(matchesStatus('expired', escrow('cancelled'))).toBe(true)
+  })
+
   it('a deal cancelled by both sides leaves the main list and sits with the expired ones', () => {
     for (const i of [{ ...draft('negotiating'), cancelled: true }, { ...escrow('funding'), cancelled: true }]) {
       expect(matchesStatus('all', i)).toBe(false)

@@ -100,6 +100,7 @@ export function escrowTurn(o: {
       return { mine: false, verb: tr('Chờ người xem xét kháng nghị', 'Waiting for the appeal reviewer'), detail: tr('Phán quyết của người xem xét là chung cuộc.', "The reviewer's ruling is final.") }
     case CHAIN_STATE.Finalized:
     case CHAIN_STATE.ExpiredUnfunded:
+    case CHAIN_STATE.Cancelled:
       return o.claimable && o.claimable > 0n
         ? { mine: true, verb: tr(`Nhận ${usdcWithCommas(o.claimable)} USDC về ví`, `Claim ${usdcWithCommas(o.claimable)} USDC to your wallet`), detail: tr('Tiền đã được ghi có nhưng chỉ vào ví sau khi bạn nhận.', 'The money is credited but reaches your wallet only after you claim it.') }
         : { mine: false, verb: tr('Đã hoàn tất, không còn khoản nào chờ bạn nhận', 'Done: nothing is waiting for you to claim') }

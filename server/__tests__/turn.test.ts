@@ -69,6 +69,9 @@ describe('who has to act, escrow stage', () => {
     expect(escrowTurn({ ...base, myRole: 'buyer', chain: chain({ state: 6 }) })).toMatchObject({ mine: false })
     expect(escrowTurn({ ...base, myRole: 'seller', claimable: 125n * U, chain: chain({ state: 7 }) })).toMatchObject({ mine: true, verb: 'Nhận 125 USDC về ví' })
     expect(escrowTurn({ ...base, myRole: 'seller', claimable: 0n, chain: chain({ state: 7 }) })?.mine).toBe(false)
+    // A cancelled deal (state 9) sends each funded side to claim its refund.
+    expect(escrowTurn({ ...base, myRole: 'seller', claimable: 25n * U, chain: chain({ state: 9 }) })).toMatchObject({ mine: true, verb: 'Nhận 25 USDC về ví' })
+    expect(escrowTurn({ ...base, myRole: 'buyer', claimable: 0n, chain: chain({ state: 9 }) })?.mine).toBe(false)
   })
 
   it('a cancellation request makes the answering side act and the asking side wait', () => {

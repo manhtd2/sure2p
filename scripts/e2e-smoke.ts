@@ -11,7 +11,7 @@ import { arcTestnet } from 'viem/chains'
 import { escrowAbi } from '../src/shared/escrowAbi'
 import {
   agreementFromJson,
-  agreementTypes,
+  agreementTypes, cancelTypes,
   eip712Domain,
   settlementFromJson,
   settlementTypes,
@@ -261,31 +261,103 @@ async function cancelFlows(seller: Session, buyer: Session, stamp: string, finis
   const wd = await buyer.call<CancelState>('POST', `/drafts/${d2}?action=cancel`, { op: 'withdraw' })
   record('draft: only the requester can withdraw, and then the deal stays alive', wd.cancel?.status === 'withdrawn' && !wd.cancelled)
 
-  // Escrow in its funding window, one side already funded.
+  // Escrow in its funding window: both wallets sign, one sends the cancel, funded sides claim right away.
+  const cancelDomain = eip712Domain(CHAIN_ID, ESCROW)
+  const signCancel = (s: Session, m: { escrowId: bigint; nonce: bigint; deadline: bigint; agreementHash: Hex }) =>
+    s.account.signTypedData({ domain: cancelDomain, types: cancelTypes, primaryType: 'CancelFunding', message: m })
+  const chainNow = async (id: bigint) => {
+    const e = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'getEscrow', args: [id] })
+    const nonce = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'cancelNonce', args: [id] })
+    return { e, nonce, msg: { escrowId: id, nonce, deadline: e.fundingDeadline, agreementHash: e.agreementHash } }
+  }
+
   const t3 = await negotiateAndCreate(seller, buyer, 1_000_000n, `E2E cancel funded ${stamp}`)
   await send(seller.account, 'seller approves the exact amount (cancel test)', () => wallet(seller.account).writeContract({ address: USDC, abi: erc20Abi, functionName: 'approve', args: [ESCROW, t3.agreement.sellerDeposit] }))
   await send(seller.account, 'fundSeller (cancel test, buyer has not funded)', () => wallet(seller.account).writeContract({ address: ESCROW, abi: escrowAbi, functionName: 'fundSeller', args: [t3.id] }))
   await waitFor('seller funded flag indexed', async () => ((await seller.call<{ sellerFunded: boolean }>('GET', `/transactions/${t3.publicId}`)).sellerFunded ? true : null))
-  const eReq = await buyer.call<CancelState>('POST', `/transactions/${t3.publicId}/cancel`, { op: 'request', reason: 'Not needed any more' })
-  record('escrow: buyer asks to cancel while only the seller has funded', eReq.cancel?.status === 'pending' && eReq.cancel.byMe)
+  const c3 = await chainNow(t3.id)
+  const body = (sig: string, m = c3.msg) => ({ op: 'request', signature: sig, nonce: m.nonce.toString(), deadline: Number(m.deadline) })
+  await buyer.call('POST', `/transactions/${t3.publicId}/cancel`, { op: 'request' }, 400)
+  record('escrow: a request without a signature is refused', true)
+  const wrongSigner = await signCancel(seller, c3.msg)
+  await buyer.call('POST', `/transactions/${t3.publicId}/cancel`, body(wrongSigner), 400)
+  record('escrow: a signature from the wrong wallet is refused', true)
+  await buyer.call('POST', `/transactions/${t3.publicId}/cancel`, body(await signCancel(buyer, { ...c3.msg, nonce: c3.nonce + 1n }), { ...c3.msg, nonce: c3.nonce + 1n }), 409)
+  record('escrow: a wrong cancel nonce is refused', true)
+  const buyerSig = await signCancel(buyer, c3.msg)
+  const eReq = await buyer.call<CancelState>('POST', `/transactions/${t3.publicId}/cancel`, { ...body(buyerSig), reason: 'Not needed any more' })
+  record('escrow: buyer asks to cancel with a signature while only the seller has funded', eReq.cancel?.status === 'pending' && eReq.cancel.byMe)
   const sNotes = await seller.call<{ items: { kind: string }[]; todos: { kind: string }[] }>('GET', '/notifications')
   record('escrow: seller is asked to answer', sNotes.todos.some((t) => t.kind === 'respond_cancel') && sNotes.items.some((i) => i.kind === 'cancel_requested'))
-  const eAcc = await seller.call<CancelState>('POST', `/transactions/${t3.publicId}/cancel`, { op: 'accept' })
-  record('escrow: seller accepts and the deal is cancelled', eAcc.cancelled)
-  const eView = await seller.call<{ cancelled: boolean; stage: string }>('GET', `/transactions/${t3.publicId}`)
-  record('escrow: view reports cancelled while the contract is still in Funding', eView.cancelled && eView.stage === 'funding')
-  const eChain = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'getEscrow', args: [t3.id] })
-  record('escrow: nothing moved onchain (state Funding, seller funds wait for the deadline refund)', Number(eChain.state) === 1 && eChain.sellerFunded && !eChain.buyerFunded)
-  const refundNotes = await seller.call<{ todos: { kind: string }[] }>('GET', '/notifications')
-  record('escrow: funded seller is told the refund comes after the funding deadline', refundNotes.todos.some((t) => t.kind === 'cancelled_refund'))
+  const sellerView = await seller.call<{ cancel: { sign: unknown; submit: unknown } }>('GET', `/transactions/${t3.publicId}`)
+  record('escrow: the answering side is shown exactly what to sign, nothing to send yet', Boolean(sellerView.cancel.sign) && !sellerView.cancel.submit)
+  await seller.call('POST', `/transactions/${t3.publicId}/cancel`, { op: 'accept', signature: await signCancel(buyer, c3.msg) }, 400)
+  record('escrow: accepting with someone else’s signature is refused', true)
+  const sellerSig = await signCancel(seller, c3.msg)
+  const accepted = await seller.call<{ cancel: { submit: { buyerSig: string; sellerSig: string } | null } }>('POST', `/transactions/${t3.publicId}/cancel`, { op: 'accept', signature: sellerSig })
+  record('escrow: after the seller signs, both signatures are ready to send', Boolean(accepted.cancel?.submit))
+  const sellerBefore = await publicClient.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [seller.account.address] })
+  await send(seller.account, 'cancelFunding sent by the seller', () =>
+    wallet(seller.account).writeContract({
+      address: ESCROW,
+      abi: escrowAbi,
+      functionName: 'cancelFunding',
+      args: [t3.id, c3.msg, buyerSig, sellerSig],
+    }),
+  )
+  const after = await waitFor('contract state Cancelled', async () => {
+    const e = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'getEscrow', args: [t3.id] })
+    return Number(e.state) === 9 ? e : null
+  })
+  record('escrow: contract is Cancelled and the funded seller can claim right away', Number(after.state) === 9)
+  const owed = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'claimable', args: [t3.id, seller.account.address] })
+  const buyerOwed = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'claimable', args: [t3.id, buyer.account.address] })
+  record('escrow: seller is credited exactly the deposit, buyer nothing', owed === t3.agreement.sellerDeposit && buyerOwed === 0n, `seller ${owed}, buyer ${buyerOwed}`)
+  await claimAll('seller (cancelled deal)', seller.account, t3.id)
+  const sellerAfter = await publicClient.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [seller.account.address] })
+  record('escrow: the refund reached the seller wallet (net of gas)', sellerAfter > sellerBefore - 100_000n)
+  const done = await waitFor('indexer shows cancelled', async () => {
+    const v = await seller.call<{ cancelled: boolean; stage: string; cancel: { status: string } | null }>('GET', `/transactions/${t3.publicId}`)
+    return v.cancelled ? v : null
+  })
+  record('escrow: the app shows it as cancelled and the request as accepted', done.stage === 'cancelled' && done.cancel?.status === 'accepted')
+  const lst = await buyer.call<{ items: { publicId?: string; ref?: string; cancelled?: boolean }[] }>('GET', '/transactions')
+  record('escrow: the list reports it as cancelled for both sides', Boolean(lst.items.find((i) => i.publicId === t3.publicId)?.cancelled))
   await buyer.call('POST', `/transactions/${t3.publicId}/cancel`, { op: 'request' }, 409)
   record('escrow: a cancelled deal cannot be cancelled again (409)', true)
   if (finishedPublicId) {
     await buyer.call('POST', `/transactions/${finishedPublicId}/cancel`, { op: 'request' }, 409)
     record('escrow: a deal that already started or finished cannot be cancelled (409)', true)
   }
-  const prep = await buyer.call<{ error?: string }>('POST', '/actions?op=prepare', { tool: 'prepareFunding', input: { publicId: t3.publicId } }, 409)
-  record('assistant: funding a cancelled deal is refused', prep !== undefined)
+  await buyer.call('POST', '/actions?op=prepare', { tool: 'prepareFunding', input: { publicId: t3.publicId } }, 409)
+  record('assistant: funding a cancelled deal is refused', true)
+
+  // Nobody funded; a signature is invalidated before it is used.
+  const t4 = await negotiateAndCreate(seller, buyer, 1_000_000n, `E2E cancel unfunded ${stamp}`)
+  const c4 = await chainNow(t4.id)
+  const buyerSig4 = await signCancel(buyer, c4.msg)
+  await buyer.call('POST', `/transactions/${t4.publicId}/cancel`, body(buyerSig4, c4.msg))
+  await send(buyer.account, 'bumpCancelNonce by the requester', () => wallet(buyer.account).writeContract({ address: ESCROW, abi: escrowAbi, functionName: 'bumpCancelNonce', args: [t4.id] }))
+  await waitFor('nonce bumped', async () => ((await chainNow(t4.id)).nonce === c4.nonce + 1n ? true : null))
+  await seller.call('POST', `/transactions/${t4.publicId}/cancel`, { op: 'accept', signature: await signCancel(seller, c4.msg) }, 409)
+  record('escrow: after the requester invalidates the signature, accepting it is refused (stale)', true)
+  await buyer.call('POST', `/transactions/${t4.publicId}/cancel`, { op: 'withdraw' })
+  const c4b = await chainNow(t4.id)
+  const buyerSig4b = await signCancel(buyer, c4b.msg)
+  await buyer.call('POST', `/transactions/${t4.publicId}/cancel`, body(buyerSig4b, c4b.msg))
+  const sellerSig4b = await signCancel(seller, c4b.msg)
+  await seller.call('POST', `/transactions/${t4.publicId}/cancel`, { op: 'accept', signature: sellerSig4b })
+  await send(buyer.account, 'cancelFunding sent by the buyer (nobody funded)', () =>
+    wallet(buyer.account).writeContract({ address: ESCROW, abi: escrowAbi, functionName: 'cancelFunding', args: [t4.id, c4b.msg, buyerSig4b, sellerSig4b] }),
+  )
+  const e4 = await waitFor('unfunded deal Cancelled', async () => {
+    const e = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'getEscrow', args: [t4.id] })
+    return Number(e.state) === 9 ? e : null
+  })
+  record('escrow: with nobody funded the cancel credits nothing and fundBuyer is closed', Number(e4.state) === 9 && !e4.buyerFunded && !e4.sellerFunded)
+  await waitFor('unfunded cancel indexed', async () => ((await buyer.call<{ cancelled: boolean }>('GET', `/transactions/${t4.publicId}`)).cancelled ? true : null))
+  record('escrow: the unfunded cancellation is shown as cancelled in the app', true)
+
 }
 
 async function main() {

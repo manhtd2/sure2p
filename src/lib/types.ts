@@ -36,6 +36,10 @@ export interface CancelView {
   reason: string | null
   at: number
   decidedAt: number | null
+  /** Escrow only, while a request is open: the message the answering side has to sign. */
+  sign: { escrowId: string; nonce: string; deadline: number; agreementHash: string } | null
+  /** Escrow only: set once both sides signed; everything needed to send the cancel transaction. */
+  submit: { escrowId: string; nonce: string; deadline: number; agreementHash: string; buyerSig: string; sellerSig: string } | null
 }
 
 export interface DraftView {

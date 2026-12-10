@@ -1,4 +1,4 @@
-// Generated from contracts/out/Sure2PEscrowV3.sol. Do not edit by hand.
+// Generated from contracts/out/Sure2PEscrowV4.sol. Do not edit by hand.
 export const escrowAbi = [
   {
     "type": "constructor",
@@ -58,6 +58,19 @@ export const escrowAbi = [
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "CANCEL_TYPEHASH",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"
@@ -217,6 +230,88 @@ export const escrowAbi = [
   },
   {
     "type": "function",
+    "name": "bumpCancelNonce",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "cancelFunding",
+    "inputs": [
+      {
+        "name": "id",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "c",
+        "type": "tuple",
+        "internalType": "struct Sure2PEscrowV4.CancelRequest",
+        "components": [
+          {
+            "name": "escrowId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "nonce",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "deadline",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "agreementHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          }
+        ]
+      },
+      {
+        "name": "buyerSig",
+        "type": "bytes",
+        "internalType": "bytes"
+      },
+      {
+        "name": "sellerSig",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "cancelNonce",
+    "inputs": [
+      {
+        "name": "escrowId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "claim",
     "inputs": [
       {
@@ -272,7 +367,7 @@ export const escrowAbi = [
       {
         "name": "a",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Agreement",
+        "internalType": "struct Sure2PEscrowV4.Agreement",
         "components": [
           {
             "name": "buyer",
@@ -503,7 +598,7 @@ export const escrowAbi = [
       {
         "name": "s",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Settlement",
+        "internalType": "struct Sure2PEscrowV4.Settlement",
         "components": [
           {
             "name": "escrowId",
@@ -662,7 +757,7 @@ export const escrowAbi = [
       {
         "name": "",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Escrow",
+        "internalType": "struct Sure2PEscrowV4.Escrow",
         "components": [
           {
             "name": "buyer",
@@ -777,7 +872,7 @@ export const escrowAbi = [
           {
             "name": "state",
             "type": "uint8",
-            "internalType": "enum Sure2PEscrowV3.State"
+            "internalType": "enum Sure2PEscrowV4.State"
           },
           {
             "name": "disputeOpenedBy",
@@ -813,7 +908,7 @@ export const escrowAbi = [
       {
         "name": "",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Ruling",
+        "internalType": "struct Sure2PEscrowV4.Ruling",
         "components": [
           {
             "name": "issuedBy",
@@ -833,7 +928,7 @@ export const escrowAbi = [
           {
             "name": "input",
             "type": "tuple",
-            "internalType": "struct Sure2PEscrowV3.RulingInput",
+            "internalType": "struct Sure2PEscrowV4.RulingInput",
             "components": [
               {
                 "name": "agreementHash",
@@ -919,7 +1014,7 @@ export const escrowAbi = [
       {
         "name": "a",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Agreement",
+        "internalType": "struct Sure2PEscrowV4.Agreement",
         "components": [
           {
             "name": "buyer",
@@ -1000,12 +1095,53 @@ export const escrowAbi = [
   },
   {
     "type": "function",
+    "name": "hashCancel",
+    "inputs": [
+      {
+        "name": "c",
+        "type": "tuple",
+        "internalType": "struct Sure2PEscrowV4.CancelRequest",
+        "components": [
+          {
+            "name": "escrowId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "nonce",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "deadline",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "agreementHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "hashSettlement",
     "inputs": [
       {
         "name": "s",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Settlement",
+        "internalType": "struct Sure2PEscrowV4.Settlement",
         "components": [
           {
             "name": "escrowId",
@@ -1056,7 +1192,7 @@ export const escrowAbi = [
       {
         "name": "input",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.RulingInput",
+        "internalType": "struct Sure2PEscrowV4.RulingInput",
         "components": [
           {
             "name": "agreementHash",
@@ -1126,7 +1262,7 @@ export const escrowAbi = [
       {
         "name": "input",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.RulingInput",
+        "internalType": "struct Sure2PEscrowV4.RulingInput",
         "components": [
           {
             "name": "agreementHash",
@@ -1216,7 +1352,7 @@ export const escrowAbi = [
       {
         "name": "",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.Outcome",
+        "internalType": "struct Sure2PEscrowV4.Outcome",
         "components": [
           {
             "name": "decidedBy",
@@ -1236,7 +1372,7 @@ export const escrowAbi = [
           {
             "name": "input",
             "type": "tuple",
-            "internalType": "struct Sure2PEscrowV3.RulingInput",
+            "internalType": "struct Sure2PEscrowV4.RulingInput",
             "components": [
               {
                 "name": "agreementHash",
@@ -1365,7 +1501,7 @@ export const escrowAbi = [
       {
         "name": "input",
         "type": "tuple",
-        "internalType": "struct Sure2PEscrowV3.RulingInput",
+        "internalType": "struct Sure2PEscrowV4.RulingInput",
         "components": [
           {
             "name": "agreementHash",
@@ -1636,6 +1772,25 @@ export const escrowAbi = [
       },
       {
         "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "CancelNonceBumped",
+    "inputs": [
+      {
+        "name": "escrowId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "newNonce",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -1935,6 +2090,31 @@ export const escrowAbi = [
         "type": "bytes32",
         "indexed": false,
         "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "FundingCancelled",
+    "inputs": [
+      {
+        "name": "escrowId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "buyerRefund",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "sellerRefund",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
       }
     ],
     "anonymous": false
@@ -2262,6 +2442,54 @@ export const escrowAbi = [
   },
   {
     "type": "error",
+    "name": "CancelAgreementMismatch",
+    "inputs": [
+      {
+        "name": "supplied",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "expected",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "CancelEscrowMismatch",
+    "inputs": [
+      {
+        "name": "supplied",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "expected",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "CancelNonceMismatch",
+    "inputs": [
+      {
+        "name": "supplied",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "expected",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ConservationViolation",
     "inputs": [
       {
@@ -2370,7 +2598,7 @@ export const escrowAbi = [
       {
         "name": "actual",
         "type": "uint8",
-        "internalType": "enum Sure2PEscrowV3.State"
+        "internalType": "enum Sure2PEscrowV4.State"
       }
     ]
   },

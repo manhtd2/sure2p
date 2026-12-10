@@ -116,7 +116,8 @@ export const docsEnA: Record<string, DocEn> = {
       { p: 'If it is not fully funded after 24 hours, anyone can call expire. Each funded amount becomes claimable by its original wallet with no penalty. That wallet claims it back itself, even if the account was restricted from opening new deals.' },
       { h: 'Cancelling by agreement' },
       { p: 'Before the deal starts (while negotiating, or inside the funding window with nobody or only one side funded) either side can send a cancellation request. The other side sees it with the reason and agrees or declines. The deal is cancelled only if they agree; the side that asked can withdraw the request at any time.' },
-      { warn: 'The contract has no early cancel. If one side already funded, that money does not return immediately: after the 24 hour funding window anyone can press Refund and the funded amount becomes claimable by its original wallet, with no penalty. A deal that is already active is not cancelled this way; use a mutual settlement or the dispute process.' },
+      { p: 'Once the escrow exists onchain, both wallets sign the same cancellation message and one side sends the cancel transaction (that side pays gas). Each side that funded is then credited exactly what it funded (buyer: price plus deposit, seller: deposit) and presses Claim to withdraw it, with no penalty and no waiting for the funding window to end. Nobody else, including the owner or the arbiter, can cancel on your behalf.' },
+      { warn: 'A deal that is already active (both sides funded) is not cancelled this way; use a mutual settlement or the dispute process. A cancellation signature you gave stays usable until its deadline if the other side signs too. To be certain it can no longer be used, withdraw the request and invalidate the signature onchain (this costs a little gas).' },
     ],
   },
 }

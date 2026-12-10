@@ -121,7 +121,13 @@ CREATE TABLE IF NOT EXISTS cancel_requests (
   status TEXT NOT NULL CHECK (status IN ('pending','accepted','declined','withdrawn')),
   created_at INTEGER NOT NULL,
   decided_at INTEGER,
-  decided_by_account TEXT
+  decided_by_account TEXT,
+  escrow_id TEXT,
+  agreement_hash TEXT,
+  nonce TEXT,
+  deadline INTEGER,
+  requester_sig TEXT,
+  acceptor_sig TEXT
 );
 CREATE INDEX IF NOT EXISTS cancel_requests_ref ON cancel_requests(scope, ref, created_at);
 
@@ -516,10 +522,17 @@ export async function ensureSchema(): Promise<void> {
       await driver.exec(SCHEMA)
       // Databases created before delivery proofs have no `kind` column. Safe to run on every cold start: a second
       // instance racing us, or a database that already has the column, answers "duplicate column" and we move on.
-      try {
-        await driver.exec("ALTER TABLE evidence ADD COLUMN kind TEXT NOT NULL DEFAULT 'evidence'")
-      } catch (err) {
-        if (!/duplicate column|already exists/i.test(String(err))) throw err
+      const addColumn = async (ddl: string) => {
+        try {
+          await driver.exec(ddl)
+        } catch (err) {
+          if (!/duplicate column|already exists/i.test(String(err))) throw err
+        }
+      }
+      await addColumn("ALTER TABLE evidence ADD COLUMN kind TEXT NOT NULL DEFAULT 'evidence'")
+      // Cancellation requests made before the contract could cancel gave no signatures; these columns hold the signed message.
+      for (const col of ['escrow_id TEXT', 'agreement_hash TEXT', 'nonce TEXT', 'deadline INTEGER', 'requester_sig TEXT', 'acceptor_sig TEXT']) {
+        await addColumn(`ALTER TABLE cancel_requests ADD COLUMN ${col}`)
       }
     })()
   }

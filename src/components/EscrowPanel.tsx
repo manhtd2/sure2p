@@ -6,7 +6,7 @@ import { buildTxExplorerUrl } from '@/onchain-facts'
 import { useLang } from '@/i18n'
 import { api, errorText } from '@/lib/api'
 import { CHAIN_ID } from '@/lib/contracts'
-import { formatDateTime, shortAddress, usdcWithCommas } from '@/lib/format'
+import { shortAddress, usdcWithCommas } from '@/lib/format'
 import type { EscrowView, HistoryEvent } from '@/lib/types'
 import { CHAIN_STATE, useClaimable, useEscrowChain } from '@/hooks/useEscrowChain'
 import { ClaimPanel } from './ClaimPanel'
@@ -29,7 +29,7 @@ import { roleLabel } from '@/lib/roles'
 import { useNow } from '@/hooks/useNow'
 
 export function EscrowPanel({ publicId }: { publicId: string }) {
-  const { tr, lang } = useLang()
+  const { tr } = useLang()
   const qc = useQueryClient()
   const { address, chainId } = useAccount()
 
@@ -80,12 +80,15 @@ export function EscrowPanel({ publicId }: { publicId: string }) {
     : state === CHAIN_STATE.PreliminaryRuling ? 'preliminary_ruling'
     : state === CHAIN_STATE.Appealed ? 'appealed'
     : state === CHAIN_STATE.ExpiredUnfunded ? 'expired_unfunded'
+    : state === CHAIN_STATE.Cancelled ? 'cancelled'
     : v.stage === 'settled' ? 'settled' : v.stage === 'ruled' ? 'ruled' : 'completed'
   const locked = state === CHAIN_STATE.Overdue || state === CHAIN_STATE.Disputed
   const underRuling = state === CHAIN_STATE.PreliminaryRuling || state === CHAIN_STATE.Appealed
   const settleable = state === CHAIN_STATE.Active || locked || underRuling
   const caseOpen = locked || underRuling
-  const terminal = state === CHAIN_STATE.Finalized || state === CHAIN_STATE.ExpiredUnfunded
+  const terminal = state === CHAIN_STATE.Finalized || state === CHAIN_STATE.ExpiredUnfunded || state === CHAIN_STATE.Cancelled
+  // The chain is the truth; the indexed flag follows a moment later.
+  const cancelledNow = v.cancelled || state === CHAIN_STATE.Cancelled
 
   const fundingOpen = state === CHAIN_STATE.Funding && Number(c.fundingDeadline) > now
   const turn = cancelTurn({ tr, cancel: v.cancel }) ?? escrowTurn({
@@ -103,7 +106,7 @@ export function EscrowPanel({ publicId }: { publicId: string }) {
       <DealHeader
         title={v.terms?.title ?? tr('Giao dịch', 'Transaction')}
         reference={v.publicId}
-        status={<StageLabel stage={v.cancelled ? 'cancelled' : stage} />}
+        status={<StageLabel stage={cancelledNow ? 'cancelled' : stage} />}
         role={<span className="chip">{v.myRole === 'buyer' ? tr('Bạn là người mua', 'You are the buyer') : tr('Bạn là người bán', 'You are the seller')}</span>}
       />
 
@@ -144,23 +147,24 @@ export function EscrowPanel({ publicId }: { publicId: string }) {
         />
       </div>
 
-      {!v.cancelled && <TurnBanner turn={turn} />}
+      <TurnBanner turn={turn} />
 
-      {(v.cancelled || v.cancel?.status === 'pending' || fundingOpen) && (
+      {(cancelledNow || v.cancel?.status === 'pending' || fundingOpen) && (
         <CancelPanel
           scope="escrow"
           refId={v.publicId}
           myRole={v.myRole}
           cancel={v.cancel}
-          cancelled={v.cancelled}
-          canRequest={fundingOpen && !v.cancelled}
+          cancelled={cancelledNow}
+          canRequest={fundingOpen && !cancelledNow}
           onChanged={refresh}
+          escrow={{ onChainId: v.onChainId, agreementHash: c.agreementHash, fundingDeadline: Number(c.fundingDeadline) }}
           note={
             <p className="text-xs text-[var(--muted)]">
               {v.buyerFunded || v.sellerFunded
                 ? tr(
-                    `Đã nạp: ${v.buyerFunded ? `người mua ${usdcWithCommas(price + BigInt(v.buyerDeposit))} USDC` : ''}${v.buyerFunded && v.sellerFunded ? ', ' : ''}${v.sellerFunded ? `người bán ${usdcWithCommas(BigInt(v.sellerDeposit))} USDC` : ''}. Hợp đồng không có lệnh hủy sớm: bên đã nạp nhận lại tiền sau hạn nạp (${formatDateTime(Number(c.fundingDeadline), lang)}) bằng nút Hoàn tiền, ai cũng bấm được, không phạt.`,
-                    `Funded: ${v.buyerFunded ? `buyer ${usdcWithCommas(price + BigInt(v.buyerDeposit))} USDC` : ''}${v.buyerFunded && v.sellerFunded ? ', ' : ''}${v.sellerFunded ? `seller ${usdcWithCommas(BigInt(v.sellerDeposit))} USDC` : ''}. The contract has no early cancel: a side that funded gets its money back after the funding deadline (${formatDateTime(Number(c.fundingDeadline), lang)}) with the Refund button, which anyone can press, with no penalty.`,
+                    `Đã nạp: ${v.buyerFunded ? `người mua ${usdcWithCommas(price + BigInt(v.buyerDeposit))} USDC` : ''}${v.buyerFunded && v.sellerFunded ? ', ' : ''}${v.sellerFunded ? `người bán ${usdcWithCommas(BigInt(v.sellerDeposit))} USDC` : ''}. Khi hủy, mỗi bên đã nạp nhận lại đúng số mình đã nạp ngay bằng nút Nhận tiền, không phạt.`,
+                    `Funded: ${v.buyerFunded ? `buyer ${usdcWithCommas(price + BigInt(v.buyerDeposit))} USDC` : ''}${v.buyerFunded && v.sellerFunded ? ', ' : ''}${v.sellerFunded ? `seller ${usdcWithCommas(BigInt(v.sellerDeposit))} USDC` : ''}. When the deal is cancelled, each side that funded gets exactly what it funded back right away with the Claim button, with no penalty.`,
                   )
                 : tr('Chưa bên nào nạp tiền nên không có khoản tiền nào bị ảnh hưởng.', 'Nobody has funded yet, so no money is affected.')}
             </p>
@@ -172,7 +176,7 @@ export function EscrowPanel({ publicId }: { publicId: string }) {
           {c.activatedAt > 0n && (state === CHAIN_STATE.Active || locked) && (
             <ProgressTimeline priceUnits={price} activatedAt={Number(c.activatedAt)} handoverDeadline={Number(c.handoverDeadline)} locked={locked} lockedLabel={state === CHAIN_STATE.Disputed ? tr('Tranh chấp', 'Disputed') : tr('Quá hạn', 'Overdue')} />
           )}
-          {walletOk && wallet && !terminal && !v.cancelled && <EscrowActions view={v} chain={c} wallet={wallet} onChanged={refresh} />}
+          {walletOk && wallet && !terminal && !cancelledNow && <EscrowActions view={v} chain={c} wallet={wallet} onChanged={refresh} />}
           {walletOk && (caseOpen || (terminal && v.ruling)) && <RulingPanel view={v} state={state} onChanged={refresh} />}
           {walletOk && settleable && <SettlementPanel view={v} onChanged={refresh} />}
           {walletOk && c.sellerHandoverDeclared && (state === CHAIN_STATE.Active || caseOpen || terminal) && (

@@ -84,6 +84,18 @@ export async function applyEvent(ev: StoredEvent): Promise<void> {
     case 'EscrowExpired':
       await update(key, "stage = 'expired_unfunded'")
       return
+    case 'FundingCancelled': {
+      await update(key, "stage = 'cancelled'")
+      // The mutual-cancellation request that led here (if it came through the app) is now done.
+      await dbRun(
+        `UPDATE cancel_requests SET status = 'accepted', decided_at = ?
+         WHERE scope = 'escrow' AND status = 'pending'
+           AND ref = (SELECT public_id FROM escrows WHERE chain_id = ? AND contract = ? AND on_chain_id = ?)`,
+        ev.blockTimestamp,
+        ...key,
+      )
+      return
+    }
     case 'HandoverDeclared':
       await update(key, 'seller_declared_at = ?, handover_manifest = ?', Number(ev.args.sellerDeclaredAt), ev.args.manifestHash)
       return

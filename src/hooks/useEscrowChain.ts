@@ -13,6 +13,7 @@ export const CHAIN_STATE = {
   Appealed: 6,
   Finalized: 7,
   ExpiredUnfunded: 8,
+  Cancelled: 9,
 } as const
 
 export type ChainEscrow = NonNullable<ReturnType<typeof useEscrowChain>['data']>
