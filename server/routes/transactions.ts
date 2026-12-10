@@ -1,3 +1,4 @@
+import { hiddenRefs } from './cleanup.js'
 import { cancelFields } from '../lib/cancel.js'
 import { getAddress, type Address } from 'viem'
 import { dbAll, dbGet, dbRun, nowSec } from '../db.js'
@@ -137,7 +138,10 @@ route('GET', '/transactions', async (ctx) => {
   )
 
   const items: unknown[] = []
+  const onlyHidden = ctx.url.searchParams.get('hidden') === '1'
+  const hidden = await hiddenRefs(s.accountId)
   for (const d of drafts) {
+    if (hidden.draft.has(d.id) !== onlyHidden) continue
     const latest = await dbGet<{ terms_json: string; agreement_hash: string | null }>(
       'SELECT terms_json, agreement_hash FROM agreement_versions WHERE draft_id = ? ORDER BY version DESC LIMIT 1',
       d.id,
@@ -179,6 +183,7 @@ route('GET', '/transactions', async (ctx) => {
       ...wallets,
     )
     for (const row of rows) {
+      if (hidden.escrow.has(row.public_id) !== onlyHidden) continue
       const role = wallets.includes(row.buyer_wallet) ? 'buyer' : 'seller'
       items.push({ ...(await escrowView(row, role)), title: await titleFor(row.agreement_hash) })
     }

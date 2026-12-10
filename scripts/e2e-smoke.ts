@@ -360,6 +360,77 @@ async function cancelFlows(seller: Session, buyer: Session, stamp: string, finis
 
 }
 
+/** Tidying your own list: delete unjoined drafts, hide finished and closed deals, never hide money that is waiting. */
+async function cleanupFlows(seller: Session, buyer: Session, stamp: string) {
+  type Info = { categories: Record<string, { count: number; blocked: number }>; hiddenCount: number; items: { scope: string; ref: string; category: string; action: string; blocked: string | null }[] }
+  const terms = {
+    title: `E2E tidy ${stamp}`,
+    description: 'Cleanup test.',
+    quantity: '1',
+    acceptanceCriteria: 'Files open and match the description.',
+    deliveryChannel: 'Email',
+    priceUnits: '1000000',
+    handoverDeadline: Math.floor(Date.now() / 1000) + 3 * 86400,
+    buyerResponseSeconds: 72 * 3600,
+    inspectionSeconds: 72 * 3600,
+  }
+  const lonely = (await seller.call<{ id: string }>('POST', '/drafts', { role: 'seller', terms })).id
+  // A closed deal that still has money waiting: the seller funds, both cancel, the seller has not claimed yet.
+  const t5 = await negotiateAndCreate(seller, buyer, 1_000_000n, `E2E tidy funded ${stamp}`)
+  await send(seller.account, 'seller approves (tidy test)', () => wallet(seller.account).writeContract({ address: USDC, abi: erc20Abi, functionName: 'approve', args: [ESCROW, t5.agreement.sellerDeposit] }))
+  await send(seller.account, 'fundSeller (tidy test)', () => wallet(seller.account).writeContract({ address: ESCROW, abi: escrowAbi, functionName: 'fundSeller', args: [t5.id] }))
+  const e5 = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'getEscrow', args: [t5.id] })
+  const nonce5 = await publicClient.readContract({ address: ESCROW, abi: escrowAbi, functionName: 'cancelNonce', args: [t5.id] })
+  const msg5 = { escrowId: t5.id, nonce: nonce5, deadline: e5.fundingDeadline, agreementHash: e5.agreementHash }
+  const dom = eip712Domain(CHAIN_ID, ESCROW)
+  const bSig = await buyer.account.signTypedData({ domain: dom, types: cancelTypes, primaryType: 'CancelFunding', message: msg5 })
+  const sSig = await seller.account.signTypedData({ domain: dom, types: cancelTypes, primaryType: 'CancelFunding', message: msg5 })
+  await send(seller.account, 'cancelFunding (tidy test)', () => wallet(seller.account).writeContract({ address: ESCROW, abi: escrowAbi, functionName: 'cancelFunding', args: [t5.id, msg5, bSig, sSig] }))
+  await waitFor('t5 cancelled in the app', async () => ((await seller.call<{ cancelled: boolean }>('GET', `/transactions/${t5.publicId}`)).cancelled ? true : null))
+
+  const info = await seller.call<Info>('GET', '/cleanup')
+  record('tidy: an unjoined draft is offered for deletion', info.items.some((i) => i.ref === lonely && i.action === 'delete' && i.category === 'drafts_unjoined'))
+  record('tidy: cancelled deals are offered for hiding', info.categories.closed.count >= 2)
+  const held = info.items.find((i) => i.ref === t5.publicId)
+  record('tidy: a closed deal with money still waiting is marked blocked', held?.blocked === 'funds_waiting')
+  await seller.call('POST', '/cleanup', { action: 'hide', items: [{ scope: 'escrow', ref: t5.publicId }] }, 409)
+  record('tidy: hiding a deal that still has money waiting is refused', true)
+  await seller.call('POST', '/cleanup', { action: 'hide', items: [{ scope: 'escrow', ref: 'abcdef123456' }] }, 409)
+  record('tidy: an item that is not yours or not eligible is refused', true)
+  await buyer.call('POST', '/cleanup', { action: 'delete', items: [{ scope: 'draft', ref: lonely }] }, 409)
+  record('tidy: another account cannot delete your draft', true)
+
+  const del = await seller.call<{ done: number }>('POST', '/cleanup', { action: 'run', category: 'drafts_unjoined' })
+  await seller.call('GET', `/drafts/${lonely}`, undefined, 404)
+  record('tidy: the unjoined draft is really deleted', del.done >= 1)
+
+  const one = info.items.find((i) => i.category === 'closed' && i.scope === 'escrow' && !i.blocked)
+  if (!one) throw new Error('no closed escrow to hide')
+  await seller.call('POST', '/cleanup', { action: 'hide', items: [{ scope: 'escrow', ref: one.ref }] })
+  const list1 = await seller.call<{ items: { publicId?: string; ref?: string }[] }>('GET', '/transactions')
+  const hid = await seller.call<{ items: { publicId?: string }[] }>('GET', '/transactions?hidden=1')
+  record('tidy: a hidden deal leaves the list and shows under hidden', !list1.items.some((i) => i.publicId === one.ref) && hid.items.some((i) => i.publicId === one.ref))
+  await seller.call('GET', `/transactions/${one.ref}`)
+  record('tidy: a hidden deal still opens by its link', true)
+  await seller.call('POST', '/cleanup', { action: 'restore', items: [{ scope: 'escrow', ref: one.ref }] })
+  const list2 = await seller.call<{ items: { publicId?: string }[] }>('GET', '/transactions')
+  record('tidy: restoring brings it back', list2.items.some((i) => i.publicId === one.ref))
+
+  const bulk = await seller.call<{ done: number; skipped: number }>('POST', '/cleanup', { action: 'run', category: 'closed' })
+  record('tidy: hiding all closed deals skips the one with money waiting', bulk.done >= 2 && bulk.skipped === 1, `done ${bulk.done}, skipped ${bulk.skipped}`)
+  const list3 = await seller.call<{ items: { publicId?: string }[] }>('GET', '/transactions')
+  record('tidy: the blocked deal is still listed', list3.items.some((i) => i.publicId === t5.publicId))
+
+  await claimAll('seller (tidy test)', seller.account, t5.id)
+  const after = await seller.call<Info>('GET', '/cleanup')
+  const freed = after.items.find((i) => i.ref === t5.publicId)
+  record('tidy: after claiming, the deal can be hidden', freed?.blocked === null)
+  await seller.call('POST', '/cleanup', { action: 'hide', items: [{ scope: 'escrow', ref: t5.publicId }] })
+  await seller.call('POST', '/cleanup', { action: 'restore_all' })
+  const hiddenNow = await seller.call<Info>('GET', '/cleanup')
+  record('tidy: restore all empties the hidden list', hiddenNow.hiddenCount === 0)
+}
+
 async function main() {
   const mode = process.argv[2]
   if (mode === 'init') {
@@ -385,6 +456,7 @@ async function main() {
 
   if (process.env.E2E_ONLY === 'cancel') {
     await cancelFlows(seller, buyer, stamp)
+    await cleanupFlows(seller, buyer, stamp)
     console.log(`\n${results.filter((r) => r.ok).length}/${results.length} checks passed`)
     return
   }
@@ -502,6 +574,7 @@ async function main() {
   await claimAll('buyer', buyer.account, t2.id)
 
   await cancelFlows(seller, buyer, stamp, t2.publicId)
+  await cleanupFlows(seller, buyer, stamp)
 
   const health = await fetch(`${API}/health`).then((r) => r.json() as Promise<{ indexer: { reconciliation: { ok: boolean } } }>)
   record('balance reconciliation ok after both trades', health.indexer.reconciliation.ok)

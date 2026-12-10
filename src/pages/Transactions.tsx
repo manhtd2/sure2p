@@ -7,6 +7,7 @@ import { api, errorText } from '@/lib/api'
 import { formatDateTime, formatDuration, usdcWithCommas } from '@/lib/format'
 import type { ListItem } from '@/lib/types'
 import { DeleteDraftButton } from '@/components/DeleteDraftButton'
+import { CleanupPanel, HideButton, useCleanup } from '@/components/CleanupPanel'
 import { StageChip } from '@/components/StageChip'
 import { useNow } from '@/hooks/useNow'
 import { useNotifications } from '@/components/NotificationBell'
@@ -106,9 +107,11 @@ export default function Transactions() {
   const now = useNow(30_000)
   const [role, setRole] = useState<RoleFilter>('all')
   const [status, setStatus] = useState<StatusFilter>('all')
+  const [showHidden, setShowHidden] = useState(false)
+  const cleanup = useCleanup()
   const { data, isLoading, error } = useQuery({
-    queryKey: ['transactions'],
-    queryFn: () => api<{ items: ListItem[] }>('/transactions'),
+    queryKey: ['transactions', showHidden],
+    queryFn: () => api<{ items: ListItem[] }>(showHidden ? '/transactions?hidden=1' : '/transactions'),
     refetchInterval: 8000,
   })
   const items = data?.items ?? []
@@ -155,6 +158,8 @@ export default function Transactions() {
           <FilePlus2 className="size-4" /> {tr('Tạo giao dịch', 'Create transaction')}
         </Link>
       </div>
+
+      <CleanupPanel showHidden={showHidden} onToggleHidden={() => setShowHidden((v) => !v)} />
 
       <div className="grid grid-cols-3 gap-3.5">
         {(
@@ -281,10 +286,28 @@ export default function Transactions() {
                   </div>
                 )}
               </Link>
-              {item.kind === 'draft' && item.canDelete && (
+              {showHidden ? (
                 <div className="mt-2 px-1">
-                  <DeleteDraftButton draftId={item.ref} onDeleted={() => undefined} />
+                  <HideButton scope={item.kind === 'draft' ? 'draft' : 'escrow'} refId={item.kind === 'draft' ? item.ref : item.publicId} restore />
                 </div>
+              ) : (
+                <>
+                  {item.kind === 'draft' && item.canDelete && (
+                    <div className="mt-2 px-1">
+                      <DeleteDraftButton draftId={item.ref} onDeleted={() => undefined} />
+                    </div>
+                  )}
+                  {(() => {
+                    const refId = item.kind === 'draft' ? item.ref : item.publicId
+                    const hit = cleanup.data?.items.find((c) => c.ref === refId && c.action === 'hide')
+                    if (!hit) return null
+                    return hit.blocked ? (
+                      <p className="mt-2 px-1 text-xs text-[var(--warn)]">{tr('Còn tiền chờ bạn nhận, chưa ẩn được.', 'Money is waiting for you to claim, so it stays for now.')}</p>
+                    ) : (
+                      <div className="mt-2 px-1"><HideButton scope={hit.scope} refId={refId} /></div>
+                    )
+                  })()}
+                </>
               )}
             </li>
           )

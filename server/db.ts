@@ -131,6 +131,15 @@ CREATE TABLE IF NOT EXISTS cancel_requests (
 );
 CREATE INDEX IF NOT EXISTS cancel_requests_ref ON cancel_requests(scope, ref, created_at);
 
+/* Per-account "hide from my list". Chain data cannot be deleted, so finished deals are hidden, never removed. */
+CREATE TABLE IF NOT EXISTS hidden_items (
+  account_id TEXT NOT NULL,
+  scope TEXT NOT NULL CHECK (scope IN ('draft','escrow')),
+  ref TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, scope, ref)
+);
+
 CREATE TABLE IF NOT EXISTS agreement_versions (
   id TEXT PRIMARY KEY,
   draft_id TEXT NOT NULL REFERENCES drafts(id),

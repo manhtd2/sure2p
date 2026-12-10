@@ -2,6 +2,7 @@
  * In-app notifications, computed from real state on every read: deadlines that are close, things the other side
  * did, rulings, claims waiting. Nothing is pushed or stored except which items the account has already seen.
  */
+import { hiddenRefs } from './cleanup.js'
 import { cancelledRefs, pendingRequests } from '../lib/cancel.js'
 import { z } from 'zod'
 import { dbAll, dbGet, dbRun, nowSec } from '../db.js'
@@ -282,6 +283,12 @@ route('GET', '/notifications', async (ctx) => {
       if (n > 0) add({ key: `ops:${role}:${n}`, kind: 'ops_cases', publicId: null, at: now, severity: 'warn', params: { role, count: n } })
     }
   }
+
+  // Deals you hid from your list stop nagging too.
+  const hiddenDeals = await hiddenRefs(s.accountId)
+  const isHidden = (publicId: string | null, draftId: string | null) => Boolean((publicId && hiddenDeals.escrow.has(publicId)) || (draftId && hiddenDeals.draft.has(draftId)))
+  for (let i = todos.length - 1; i >= 0; i--) if (isHidden(todos[i].publicId, todos[i].draftId)) todos.splice(i, 1)
+  for (let i = items.length - 1; i >= 0; i--) if (isHidden(items[i].publicId, typeof items[i].params.draftId === 'string' ? (items[i].params.draftId as string) : null)) items.splice(i, 1)
 
   const seen = new Set(
     (await dbAll<{ key: string }>('SELECT key FROM notification_reads WHERE account_id = ?', s.accountId)).map((r) => r.key),

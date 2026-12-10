@@ -11,6 +11,7 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
+  { date: '2026-12-10', area: 'Giao dịch', kind: 'Thêm mới', title: 'Dọn dẹp danh sách: xóa lời mời nháp chưa ai tham gia, ẩn giao dịch đã hoàn tất, đã hủy hoặc hết hạn', impact: 'Mục đã ẩn xem và khôi phục được. Giao dịch còn tiền chờ nhận không bị ẩn. Dữ liệu trên chuỗi không bị xóa.', state: 'repo' },
   { date: '2026-12-10', area: 'Ví', kind: 'Sửa lỗi', title: 'Ví chỉ nhận địa chỉ RPC chính thức của mạng; lỗi RPC không gửi được giao dịch có nút sửa; công cụ dọn dữ liệu thử', impact: 'Khi ví dùng một RPC không hỗ trợ gửi giao dịch, ứng dụng nói đúng nguyên nhân và có nút cập nhật mạng trong ví. Chủ hợp đồng có thể dọn dữ liệu thử trên mạng thử nghiệm.', state: 'repo' },
   { date: '2026-12-09', area: 'Giao dịch', kind: 'Thêm mới', title: 'Hủy giao dịch bằng thỏa thuận; ký quỹ mới (V4) hoàn tiền ngay khi hủy', impact: 'Khi đang thương lượng chỉ cần bên kia đồng ý. Khi đang nạp tiền, hai ví cùng ký và một bên gửi lệnh hủy lên chuỗi; mỗi bên đã nạp nhận lại đúng số mình đã nạp ngay, không phạt. Hợp đồng ký quỹ chuyển sang địa chỉ mới.', state: 'repo' },
   { date: '2026-12-08', area: 'Giao dịch', kind: 'Sửa lỗi', title: 'Nạp tiền: chạy thử trên RPC công khai trước khi mở ví, đặt sẵn giới hạn gas, và hiện chi tiết kỹ thuật khi giao dịch bị từ chối', impact: 'Lý do thật (ví dụ chưa cho phép chuyển USDC, hay số dư thiếu) hiện ra thay vì dòng chung chung. Luật tiền và hợp đồng không đổi.', state: 'repo' },
