@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 import { useAccount, useDisconnect } from 'wagmi'
+import { CHAIN_ID } from '@/lib/contracts'
+import { requireChain } from '@/onchain-facts'
 
 /** Thrown when the wallet no longer exposes the account this page thinks is connected (EIP-1193 code 4100). */
 export class WalletAuthError extends Error {
@@ -11,7 +13,7 @@ export class WalletAuthError extends Error {
 }
 
 interface Eip1193 {
-  request?: (args: { method: string }) => Promise<unknown>
+  request?: (args: { method: string; params?: unknown }) => Promise<unknown>
 }
 
 /**
@@ -33,4 +35,26 @@ export function useEnsureWallet() {
       throw new WalletAuthError()
     }
   }, [address, connector, disconnectAsync])
+}
+
+/**
+ * Asks the wallet to add Arc with only the official RPC address. A wallet that already has the network with a bad
+ * endpoint usually offers to use the new one; if it does not, the address is shown so it can be pasted by hand.
+ */
+export function useFixWalletNetwork() {
+  const { connector } = useAccount()
+  return useCallback(async () => {
+    const provider = (await connector?.getProvider()) as Eip1193 | undefined
+    if (!provider?.request) throw new Error('no_wallet')
+    const chain = requireChain(CHAIN_ID)
+    const params = {
+      chainId: `0x${CHAIN_ID.toString(16)}`,
+      chainName: chain.name,
+      nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
+      rpcUrls: [chain.rpcUrls[0]],
+      blockExplorerUrls: [chain.explorerBase],
+    }
+    await provider.request({ method: 'wallet_addEthereumChain', params: [params] })
+    await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: params.chainId }] })
+  }, [connector])
 }

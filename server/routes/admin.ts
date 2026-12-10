@@ -2,6 +2,7 @@
  * Admin console API. Access is decided by the chain: the signed-in wallet must currently be the
  * escrow's arbiter or appeal reviewer. Rulings themselves are sent from that wallet, never by the server.
  */
+import { countTestData, resetAllowed, resetTestData } from '../lib/reset.js'
 import { audit, dbAll, dbGet, dbRun, nowSec } from '../db.js'
 import { env } from '../env.js'
 import { HttpError, notFound, requireSession, requireWallet, route, type Ctx } from '../http.js'
@@ -307,6 +308,32 @@ async function confirmedFraud() {
   }
   return out
 }
+
+/**
+ * Clears test deals from the database (owner wallet only, test networks only, and only while ALLOW_TEST_RESET=true is set
+ * in the environment, so it cannot be used by accident). GET shows what would go; POST with the confirmation phrase does it.
+ */
+const RESET_PHRASE = 'XOA DU LIEU THU'
+async function requireResetRights(ctx: Ctx) {
+  const op = await requireOperator(ctx)
+  if (!op.security) throw new HttpError(403, 'security_role_required', 'Only the contract owner can clear test data')
+  if (!resetAllowed()) throw new HttpError(409, 'not_a_test_network', 'Test data can only be cleared on a test network')
+  return op
+}
+
+route('GET', '/admin/reset', async (ctx) => {
+  await requireResetRights(ctx)
+  return { enabled: process.env.ALLOW_TEST_RESET === 'true', phrase: RESET_PHRASE, counts: await countTestData() }
+})
+
+route('POST', '/admin/reset', async (ctx) => {
+  const op = await requireResetRights(ctx)
+  if (process.env.ALLOW_TEST_RESET !== 'true') throw new HttpError(409, 'reset_disabled', 'Set ALLOW_TEST_RESET=true in the environment, redeploy, then try again.')
+  rateLimit(`admin-reset:${op.wallet}`, 3, 600)
+  const body = await ctx.body(z.object({ confirm: z.string() }))
+  if (body.confirm.trim() !== RESET_PHRASE) throw new HttpError(400, 'confirmation_mismatch', `Type ${RESET_PHRASE} to confirm`)
+  return { ok: true, ...(await resetTestData()) }
+})
 
 route('GET', '/admin/accounts', async (ctx) => {
   const op = await requireOperator(ctx)

@@ -12,6 +12,8 @@ export interface TxState {
   error?: string
   /** The wallet or RPC's own words, for people who need to report the problem. */
   detail?: string
+  /** A problem the user can repair from the button row (the wallet's RPC for this network). */
+  fix?: 'rpc'
 }
 
 /** Maps wallet and RPC errors to short, user-facing reasons. User rejection is not an error. */
@@ -27,7 +29,7 @@ export function errorDetail(err: unknown): string {
   return parts.join(' | ').replace(/\s+/g, ' ').slice(0, 420)
 }
 
-export function parseTxError(err: unknown, tr: (vi: string, en: string) => string): { rejected: boolean; message: string; unauthorized?: boolean } {
+export function parseTxError(err: unknown, tr: (vi: string, en: string) => string): { rejected: boolean; message: string; unauthorized?: boolean; fix?: 'rpc' } {
   const e = err as { code?: number; message?: string; shortMessage?: string; cause?: { code?: number } }
   const msg = `${e?.shortMessage ?? ''} ${e?.message ?? ''}`.toLowerCase()
   if (e?.code === 4001 || e?.cause?.code === 4001 || msg.includes('user rejected') || msg.includes('user denied')) {
@@ -40,6 +42,17 @@ export function parseTxError(err: unknown, tr: (vi: string, en: string) => strin
       message: tr(
         'Ví chưa cho phép trang này dùng tài khoản đang chọn. Mở ví, kết nối trang với đúng tài khoản (hoặc chọn lại tài khoản), rồi bấm Kết nối ví lại và thử lại.',
         'Your wallet has not allowed this site to use the selected account. Open the wallet, connect the site to that account (or pick it again), then reconnect the wallet here and retry.',
+      ),
+    }
+  }
+  // The wallet's own RPC endpoint for this network refuses to broadcast ("method not supported"). Not a contract problem.
+  if (/method not supported|unsupported method|eth_sendrawtransaction|method .*not (found|available|allowed)/i.test(msg)) {
+    return {
+      rejected: false,
+      fix: 'rpc',
+      message: tr(
+        'Địa chỉ RPC đang dùng trong ví cho mạng này không hỗ trợ gửi giao dịch. Giao dịch chưa được gửi và chưa mất tiền. Đổi RPC của mạng trong ví sang địa chỉ chính thức rồi thử lại.',
+        "The RPC address your wallet uses for this network does not support sending transactions. Nothing was sent and nothing was spent. Switch the network's RPC in your wallet to the official address and retry.",
       ),
     }
   }
@@ -92,7 +105,7 @@ export function useTx(tr: (vi: string, en: string) => string) {
         return true
       } catch (err) {
         const parsed = parseTxError(err, tr)
-        setState(parsed.rejected ? { phase: 'rejected', error: parsed.message } : { phase: 'failed', error: parsed.message, detail: errorDetail(err) })
+        setState(parsed.rejected ? { phase: 'rejected', error: parsed.message } : { phase: 'failed', error: parsed.message, detail: errorDetail(err), fix: parsed.fix })
         return false
       }
     },

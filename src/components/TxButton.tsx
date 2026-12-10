@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { CheckCircle2, ExternalLink, Loader2, TriangleAlert } from 'lucide-react'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { useLang } from '@/i18n'
 import { CHAIN_ID } from '@/lib/contracts'
 import type { TxState } from '@/hooks/useTx'
+import { useFixWalletNetwork } from '@/hooks/useWalletAuth'
+import { requireChain } from '@/onchain-facts'
 
 interface Props {
   label: string
@@ -17,6 +20,8 @@ interface Props {
 export function TxButton({ label, onClick, state, disabled, variant = 'primary', hint }: Props) {
   const { tr } = useLang()
   const busy = state.phase === 'awaiting_signature' || state.phase === 'pending'
+  const fixNetwork = useFixWalletNetwork()
+  const [fixMsg, setFixMsg] = useState<string | null>(null)
   return (
     <div className="space-y-2">
       <button type="button" onClick={onClick} disabled={disabled || busy} className={`btn btn-${variant} w-full`}>
@@ -54,6 +59,24 @@ export function TxButton({ label, onClick, state, disabled, variant = 'primary',
           {state.phase === 'failed' && <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />}
           {state.error}
         </p>
+      )}
+      {state.phase === 'failed' && state.fix === 'rpc' && (
+        <div className="inner space-y-2 p-3 text-xs">
+          <button
+            type="button"
+            className="btn btn-ghost !min-h-9 text-xs"
+            onClick={() => {
+              setFixMsg(null)
+              fixNetwork().then(() => setFixMsg(tr('Ví đã nhận địa chỉ mạng chính thức. Hãy thử lại giao dịch.', 'The wallet received the official network address. Retry the transaction.'))).catch(() => setFixMsg(tr('Ví không cho cập nhật tự động. Làm tay theo hướng dẫn bên dưới.', 'The wallet did not allow an automatic update. Do it by hand as described below.')))
+            }}
+          >
+            {tr('Cập nhật mạng trong ví', 'Update the network in my wallet')}
+          </button>
+          {fixMsg && <p role="status">{fixMsg}</p>}
+          <p className="text-[var(--muted)]">
+            {tr('Làm tay: mở ví, vào Mạng, chọn', 'By hand: open the wallet, go to Networks, pick')} {requireChain(CHAIN_ID).name} {tr('rồi đặt RPC URL là', 'and set the RPC URL to')} <span className="mono">{requireChain(CHAIN_ID).rpcUrls[0]}</span>
+          </p>
+        </div>
       )}
       {state.phase === 'failed' && state.detail && (
         <details className="text-xs text-[var(--muted)]">
