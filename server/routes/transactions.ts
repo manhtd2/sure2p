@@ -1,3 +1,4 @@
+import { reconcileSubmitted } from '../lib/recover.js'
 import { hiddenRefs } from './cleanup.js'
 import { cancelFields } from '../lib/cancel.js'
 import { getAddress, type Address } from 'viem'
@@ -140,7 +141,8 @@ route('GET', '/transactions', async (ctx) => {
   const items: unknown[] = []
   const onlyHidden = ctx.url.searchParams.get('hidden') === '1'
   const hidden = await hiddenRefs(s.accountId)
-  for (const d of drafts) {
+  for (const listed of drafts) {
+    const d = await reconcileSubmitted(listed)
     if (hidden.draft.has(d.id) !== onlyHidden) continue
     const latest = await dbGet<{ terms_json: string; agreement_hash: string | null }>(
       'SELECT terms_json, agreement_hash FROM agreement_versions WHERE draft_id = ? ORDER BY version DESC LIMIT 1',

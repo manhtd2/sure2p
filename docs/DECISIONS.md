@@ -120,3 +120,7 @@ Nothing below has been decided; no value has been invented. See `docs/SPEC_GAP.m
 
 - Drafts nobody joined are really deleted (the existing delete rules apply, run through the same route). Finished (`completed`, `settled`, `ruled`), `cancelled` and `expired_unfunded` deals, cancelled drafts and drafts untouched for 7 days after the other side joined are only hidden for that one account (`hidden_items`); the other side and the chain are untouched, and a hidden item opens by its link and can be restored.
 - A deal is never hidden while `claimable` is above zero for one of your wallets (read from the chain), so money waiting is not lost from sight. The server decides eligibility; the browser only names items. Hidden deals also stop appearing in notifications and the to-do list.
+
+## Drafts stuck at "awaiting indexing" (2026-12-10)
+
+- A draft became `submitted` as soon as a wallet returned a createEscrow hash, and only an indexer event could end that state. A transaction that never landed (a wallet RPC that drops it, a revert) left the draft waiting forever. `reconcileSubmitted` now runs when the draft is opened or listed: if the contract does not know the agreement hash and the transaction is not found after 120 seconds (or reverted, or has been pending for 10 minutes), the draft goes back to `ready` and the hash is cleared. It acts only when the chain shows the escrow does not exist, and a retry that duplicates a transaction that did land is rejected by the contract. The draft page also gets a manual retry after 60 seconds.

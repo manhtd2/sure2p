@@ -91,6 +91,19 @@ export function DraftPanel({ draftId }: { draftId: string }) {
     }
   }
 
+  async function retryCreate() {
+    setBusy(true)
+    setActionError(null)
+    try {
+      await api(`/drafts/${draftId}?action=reopen`, { method: 'POST', body: {} })
+      await qc.invalidateQueries({ queryKey: ['draft', draftId] })
+    } catch (e) {
+      setActionError(errorText(e, tr))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function counter(next: DealTerms, files: File[]) {
     setBusy(true)
     setActionError(null)
@@ -280,7 +293,17 @@ export function DraftPanel({ draftId }: { draftId: string }) {
                     {tr('Cả hai đã ký. Bất kỳ bên nào cũng có thể tạo escrow trên chuỗi; chưa có khoản tiền nào bị khóa cho đến khi nạp.', 'Both signed. Either party can create the escrow onchain; nothing is locked until funding.')}
                   </div>
                   {submitted && tx.state.phase === 'idle' ? (
-                    <p className="flex items-center gap-2 text-sm text-[var(--muted)]"><Loader2 className="size-4 animate-spin" /> {tr('Đã gửi giao dịch tạo escrow, đang chờ lập chỉ mục (Awaiting indexing)...', 'Escrow creation submitted. Awaiting indexing...')}</p>
+                    <div className="space-y-2">
+                      <p className="flex items-center gap-2 text-sm text-[var(--muted)]"><Loader2 className="size-4 animate-spin" /> {tr('Đã gửi giao dịch tạo escrow, đang chờ lập chỉ mục (Awaiting indexing)...', 'Escrow creation submitted. Awaiting indexing...')}</p>
+                      {nowSec - draft.updatedAt > 60 && (
+                        <div className="inner space-y-2 p-3 text-xs">
+                          <p className="text-[var(--ink-2)]">{tr('Chờ lâu hơn bình thường. Hệ thống tự kiểm tra chuỗi: nếu giao dịch không thành công hoặc bị rơi mất, bản nháp tự quay lại bước tạo ký quỹ. Bạn cũng có thể tự thử lại ngay; nếu giao dịch trước thật ra đã lên chuỗi, hợp đồng sẽ từ chối bản trùng.', 'This is taking longer than usual. The app checks the chain: if the transaction failed or was dropped, the draft returns to the create step by itself. You can also retry now; if the first transaction did land, the contract rejects the duplicate.')}</p>
+                          <button type="button" className="btn btn-ghost !min-h-9 text-xs" disabled={busy} onClick={() => void retryCreate()}>
+                            <RefreshCw className="size-3.5" /> {tr('Thử tạo ký quỹ lại', 'Try creating the escrow again')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <TxButton label={tr(`Tạo ký quỹ trên ${NETWORK.name}`, `Create the escrow on ${NETWORK.name}`)} state={tx.state} onClick={createEscrow} disabled={expired || deadlineTooClose} hint={tr('Bạn trả gas bằng USDC. Hạn nạp tiền 24 giờ bắt đầu khi giao dịch này được xác nhận.', 'You pay gas in USDC. The 24-hour funding window starts when this transaction confirms.')} />
                   )}

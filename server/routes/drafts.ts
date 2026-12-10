@@ -1,3 +1,4 @@
+import { reconcileSubmitted } from '../lib/recover.js'
 import { getAddress, recoverTypedDataAddress, isAddressEqual, type Hex } from 'viem'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
@@ -75,7 +76,9 @@ route('POST', '/drafts', async (ctx) => {
 })
 
 route('GET', '/drafts/:id', async (ctx) => {
-  const { draft, accountId } = await memberDraft(ctx, ctx.params.id)
+  const found = await memberDraft(ctx, ctx.params.id)
+  const accountId = found.accountId
+  const draft = await reconcileSubmitted(found.draft)
   // ?attachment=<sha256> downloads a description file referenced by any version of this draft.
   const attachment = ctx.url.searchParams.get('attachment')
   if (attachment) {
